@@ -4,7 +4,7 @@
    ========================================================================== */
 
 :root {
-  --bg-obsidian: #050505;
+  --bg-obsidian: #040404;
   --bg-surface: rgba(10, 10, 11, 0.85);
   --bg-pill: rgba(255, 255, 255, 0.06);
   --text-primary: #f4f1ea;
@@ -57,7 +57,8 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   1. Fixed Cross-Fading Background Layer (Locked to 100lvh)
+   1. Fixed Background Layer (Locked to 100lvh)
+      Loads assets/bg/mustache-mug.jpeg directly via CSS for instant display.
    -------------------------------------------------------------------------- */
 .bg-stage {
   position: fixed;
@@ -75,34 +76,29 @@ body {
   width: 100%;
   height: 100%;
   background-color: var(--bg-obsidian);
-  background-size: var(--size-mobile, auto 56%);
   background-repeat: no-repeat;
-  background-position: var(--focal-mobile, 76% 4%);
   opacity: 0;
-  transition: opacity 2.4s ease-in-out;
-  will-change: opacity;
+  transition: opacity 1.8s ease-in-out;
 }
 
-.bg-layer.is-active {
+#bgLayerA {
+  background-image: url("assets/bg/mustache-mug.jpeg");
+  background-size: 185% auto;
+  background-position: 92% 18px;
   opacity: 1;
 }
 
-/* Preloads the primary mug background immediately via CSS */
-#bgLayerA {
-  background-image: url("assets/bg/mustache-mug.jpeg");
-}
-
-/* Mobile-first scrim: keeps top showcase window clear for the mug */
+/* Mobile scrim: keeps top showcase window clear for the mug, darkens below */
 .bg-scrim {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(5, 5, 5, 0.45) 0%,
-    rgba(5, 5, 5, 0.0) 16%,
-    rgba(5, 5, 5, 0.0) 34%,
-    rgba(5, 5, 5, 0.9) 46%,
-    rgba(5, 5, 5, 0.98) 100%
+    rgba(4, 4, 4, 0.45) 0%,
+    rgba(4, 4, 4, 0.0) 15%,
+    rgba(4, 4, 4, 0.0) 36%,
+    rgba(4, 4, 4, 0.92) 48%,
+    rgba(4, 4, 4, 0.98) 100%
   );
 }
 
@@ -290,7 +286,7 @@ body {
    4. Main Content & Live Regulatory Alert Pill
    -------------------------------------------------------------------------- */
 .main-content {
-  margin-top: 29svh;
+  margin-top: 31svh;
   padding-bottom: 2rem;
 }
 
@@ -386,314 +382,4 @@ body {
   line-height: 0.95;
   color: rgba(244, 241, 234, 0.76);
   min-width: 2.35rem;
-  transition: color 0.25s ease;
-}
-
-.tool-link:hover .tool-num {
-  color: var(--accent-gold);
-}
-
-.tool-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  flex: 1;
-}
-
-.tool-title {
-  font-family: var(--font-serif);
-  font-size: clamp(1.22rem, 1.8vw, 1.42rem);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.tool-arrow {
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-  color: var(--accent-gold);
-  opacity: 0;
-  transform: translate(-3px, 3px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.tool-link:hover .tool-arrow {
-  opacity: 1;
-  transform: translate(0, 0);
-}
-
-.status-badge {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.12rem 0.45rem;
-  border-radius: 4px;
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-  border: 1px solid rgba(212, 175, 106, 0.35);
-}
-
-.tool-desc {
-  font-size: 0.82rem;
-  line-height: 1.42;
-  color: var(--text-secondary);
-}
-
-.budget-bar-preview {
-  display: flex;
-  width: 100%;
-  max-width: 210px;
-  height: 5px;
-  border-radius: 999px;
-  overflow: hidden;
-  gap: 2px;
-  margin-top: 0.3rem;
-  opacity: 0.9;
-}
-
-.budget-bar-preview span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-
-/* --------------------------------------------------------------------------
-   6. Footer & Slideshow Controls
-   -------------------------------------------------------------------------- */
-.site-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgba(244, 241, 234, 0.08);
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.footer-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.privacy-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--accent-emerald);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-}
-
-.footer-link {
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-
-.footer-link:hover {
-  color: var(--text-primary);
-  text-decoration: underline;
-}
-
-.footer-email-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--accent-gold);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.footer-email-btn:hover {
-  text-decoration: underline;
-}
-
-.bg-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  background: rgba(10, 10, 11, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--hairline);
-  border-radius: 6px;
-  padding: 0.25rem 0.5rem;
-}
-
-.bg-controls[hidden] {
-  display: none;
-}
-
-.bg-counter {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  padding: 0 0.25rem;
-}
-
-.bg-ctrl-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  padding: 0.25rem 0.45rem;
-  border-radius: 4px;
-  cursor: pointer;
-  min-height: 28px;
-}
-
-.bg-ctrl-btn:hover {
-  border-color: var(--hairline-hover);
-  color: var(--accent-gold);
-}
-
-.copy-toast {
-  position: fixed;
-  bottom: 1.25rem;
-  right: 1.25rem;
-  z-index: 50;
-  background: #121215;
-  color: var(--text-primary);
-  border: 1px solid var(--accent-gold);
-  border-radius: 6px;
-  padding: 0.6rem 0.95rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.copy-toast.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* --------------------------------------------------------------------------
-   7. Tablet Breakpoint (768px – 1023px)
-   -------------------------------------------------------------------------- */
-@media (min-width: 768px) {
-  .page-shell {
-    padding: 1.65rem 2.25rem 1.75rem;
-  }
-
-  .brand-divider {
-    display: inline;
-  }
-
-  .nav-toggle {
-    display: none;
-  }
-
-  .primary-nav {
-    display: flex;
-    position: static;
-    flex-direction: row;
-    align-items: center;
-    background: transparent;
-    backdrop-filter: none;
-    border: none;
-    padding: 0;
-    gap: 1.35rem;
-    box-shadow: none;
-  }
-
-  .nav-link {
-    padding: 0.25rem 0;
-    border-bottom: none;
-    font-size: 0.85rem;
-  }
-
-  .nav-contact-group {
-    padding-top: 0;
-    padding-left: 0.85rem;
-    border-left: 1px solid var(--hairline);
-  }
-
-  .bg-layer {
-    background-size: var(--size-tablet, cover);
-    background-position: var(--focal-tablet, 78% 68%);
-  }
-
-  .bg-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(5, 5, 5, 0.92) 0%,
-      rgba(5, 5, 5, 0.75) 54%,
-      rgba(5, 5, 5, 0.12) 100%
-    );
-  }
-
-  .main-content {
-    margin-top: 2.5rem;
-  }
-
-  .tool-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem 2.5rem;
-  }
-
-  .site-footer {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   8. Desktop Breakpoint (1024px+): Split-Screen Index + Unobstructed Mug
-   -------------------------------------------------------------------------- */
-@media (min-width: 1024px) {
-  .page-shell {
-    padding: 2rem 3.25rem 2rem;
-  }
-
-  .bg-layer {
-    background-size: var(--size-desktop, cover);
-    background-position: var(--focal-desktop, 78% 65%);
-  }
-
-  /* Subtle scrim on the left while leaving the mug on the right 100% untouched */
-  .bg-scrim {
-    background: linear-gradient(
-      90deg,
-      rgba(5, 5, 5, 0.88) 0%,
-      rgba(5, 5, 5, 0.65) 48%,
-      rgba(5, 5, 5, 0.0) 68%
-    );
-  }
-
-  .main-content {
-    max-width: 61%;
-    margin-top: 1.75rem;
-    margin-bottom: auto;
-    padding-top: 1.5rem;
-  }
-
-  .tool-grid {
-    gap: 0.5rem 2.75rem;
-  }
-
-  .tool-link {
-    padding: 1.1rem 0.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bg-layer,
-  .tool-link,
-  .brand-logo,
-  .copy-toast {
-    transition: none !important;
-  }
-}
+  transition: color 0.25s ease
