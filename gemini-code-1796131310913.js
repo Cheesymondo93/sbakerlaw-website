@@ -1,0 +1,214 @@
+/**
+ * sbakerlaw.co.uk — Homepage Controller
+ * 1. Cross-fading personal photo background engine (desktop + mobile crops)
+ * 2. Live regulatory & council fee alert loader (from changelog.json)
+ * 3. One-click email copy & mobile navigation toggle
+ */
+
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------------
+     1. PERSONAL BACKGROUND SLIDES CONFIGURATION
+        Drop your photos into /assets/bg/ and update the filenames below.
+        If a file is missing, the CSS warm dark-oak gradient acts as a clean fallback.
+     ------------------------------------------------------------------------ */
+  const BG_SLIDES = [
+    {
+      desktop: "assets/bg/desk-mug-desktop.jpg",
+      mobile: "assets/bg/desk-mug-mobile.jpg",
+      focalDesktop: "78% 45%",
+      focalMobile: "62% 28%"
+    },
+    {
+      desktop: "assets/bg/bowtie-pen-desktop.jpg",
+      mobile: "assets/bg/bowtie-pen-mobile.jpg",
+      focalDesktop: "76% 50%",
+      focalMobile: "55% 30%"
+    },
+    {
+      desktop: "assets/bg/portrait-desk-desktop.jpg",
+      mobile: "assets/bg/portrait-desk-mobile.jpg",
+      focalDesktop: "75% 38%",
+      focalMobile: "50% 24%"
+    }
+  ];
+
+  const SLIDE_INTERVAL_MS = 10000; // 10 seconds per photo
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isMobileQuery = window.matchMedia("(max-width: 767px)");
+
+  const layerA = document.getElementById("bgLayerA");
+  const layerB = document.getElementById("bgLayerB");
+  const counterEl = document.getElementById("bgCounter");
+  const toggleBtn = document.getElementById("bgToggleBtn");
+  const nextBtn = document.getElementById("bgNextBtn");
+
+  let currentIndex = 0;
+  let activeLayer = layerA;
+  let inactiveLayer = layerB;
+  let isPaused = prefersReducedMotion;
+  let timerId = null;
+
+  function getSlideSrc(slide) {
+    return isMobileQuery.matches && slide.mobile ? slide.mobile : slide.desktop;
+  }
+
+  function applySlideToLayer(layer, slide, onReady) {
+    const src = getSlideSrc(slide);
+    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "78% 45%");
+    layer.style.setProperty("--focal-mobile", slide.focalMobile || "60% 28%");
+
+    const img = new Image();
+    img.onload = () => {
+      layer.style.backgroundImage = `url("${src}")`;
+      if (onReady) onReady();
+    };
+    img.onerror = () => {
+      // Gracefully keep ambient dark-oak fallback if image is not yet uploaded
+      layer.style.backgroundImage = "none";
+      if (onReady) onReady();
+    };
+    img.src = src;
+  }
+
+  function updateCounter() {
+    if (!counterEl) return;
+    const current = String(currentIndex + 1).padStart(2, "0");
+    const total = String(BG_SLIDES.length).padStart(2, "0");
+    counterEl.textContent = `Photo ${current} / ${total}`;
+  }
+
+  function showSlide(nextIndex) {
+    if (!layerA || !layerB || BG_SLIDES.length === 0) return;
+    currentIndex = (nextIndex + BG_SLIDES.length) % BG_SLIDES.length;
+    const slide = BG_SLIDES[currentIndex];
+
+    applySlideToLayer(inactiveLayer, slide, () => {
+      inactiveLayer.classList.add("is-active");
+      activeLayer.classList.remove("is-active");
+
+      const temp = activeLayer;
+      activeLayer = inactiveLayer;
+      inactiveLayer = temp;
+      updateCounter();
+    });
+  }
+
+  function startSlideshow() {
+    stopSlideshow();
+    if (isPaused || BG_SLIDES.length <= 1) return;
+    timerId = window.setInterval(() => {
+      showSlide(currentIndex + 1);
+    }, SLIDE_INTERVAL_MS);
+  }
+
+  function stopSlideshow() {
+    if (timerId !== null) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  if (layerA && BG_SLIDES.length > 0) {
+    applySlideToLayer(layerA, BG_SLIDES[0], () => {
+      layerA.classList.add("is-active");
+      updateCounter();
+    });
+
+    if (toggleBtn) {
+      toggleBtn.textContent = isPaused ? "Play" : "Pause";
+      toggleBtn.addEventListener("click", () => {
+        isPaused = !isPaused;
+        toggleBtn.textContent = isPaused ? "Play" : "Pause";
+        toggleBtn.setAttribute("aria-label", isPaused ? "Play background slideshow" : "Pause background slideshow");
+        if (isPaused) {
+          stopSlideshow();
+        } else {
+          startSlideshow();
+        }
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        showSlide(currentIndex + 1);
+        if (!isPaused) startSlideshow();
+      });
+    }
+
+    isMobileQuery.addEventListener("change", () => {
+      applySlideToLayer(activeLayer, BG_SLIDES[currentIndex]);
+    });
+
+    startSlideshow();
+  }
+
+  /* ------------------------------------------------------------------------
+     2. LIVE REGULATORY & COUNCIL FEE ALERT LOADER
+        Reads latest entry from changelog.json with clean offline fallback.
+     ------------------------------------------------------------------------ */
+  const alertTextEl = document.getElementById("liveAlertText");
+
+  async function loadLatestAlert() {
+    if (!alertTextEl) return;
+    try {
+      const response = await fetch("changelog.json", { cache: "no-cache" });
+      if (!response.ok) return;
+      const entries = await response.json();
+      if (Array.isArray(entries) && entries.length > 0 && entries[0].headline) {
+        alertTextEl.textContent = `${entries[0].headline} (${entries[0].date})`;
+      }
+    } catch (_) {
+      // Retain default static status text if offline or file not yet generated
+    }
+  }
+
+  loadLatestAlert();
+
+  /* ------------------------------------------------------------------------
+     3. ONE-CLICK EMAIL COPY & MOBILE NAVIGATION DRAWER
+     ------------------------------------------------------------------------ */
+  const copyToast = document.getElementById("copyToast");
+  let toastTimeout = null;
+
+  function showToast(message) {
+    if (!copyToast) return;
+    copyToast.textContent = message;
+    copyToast.classList.add("is-visible");
+    window.clearTimeout(toastTimeout);
+    toastTimeout = window.setTimeout(() => {
+      copyToast.classList.remove("is-visible");
+    }, 2200);
+  }
+
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const textToCopy = btn.getAttribute("data-copy") || "contact@sbakerlaw.co.uk";
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        showToast(`Copied ${textToCopy}`);
+      } catch (_) {
+        showToast(`Email: ${textToCopy}`);
+      }
+    });
+  });
+
+  const navToggle = document.getElementById("navToggle");
+  const primaryNav = document.getElementById("primaryNav");
+
+  if (navToggle && primaryNav) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navToggle.getAttribute("aria-expanded") === "true";
+      navToggle.setAttribute("aria-expanded", String(!isOpen));
+      primaryNav.classList.toggle("is-open", !isOpen);
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!primaryNav.contains(event.target) && !navToggle.contains(event.target)) {
+        navToggle.setAttribute("aria-expanded", "false");
+        primaryNav.classList.remove("is-open");
+      }
+    });
+  }
+})();
