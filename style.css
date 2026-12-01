@@ -4,14 +4,13 @@
    ========================================================================== */
 
 :root {
-  --bg-obsidian: #080809;
-  --bg-surface: rgba(12, 12, 14, 0.82);
+  --bg-obsidian: #050505;
+  --bg-surface: rgba(10, 10, 11, 0.85);
   --bg-pill: rgba(255, 255, 255, 0.06);
   --text-primary: #f4f1ea;
   --text-secondary: #b7b2a6;
   --text-muted: #858077;
   --accent-gold: #d4af6a;
-  --accent-burgundy: #8f343e;
   --accent-gold-soft: rgba(212, 175, 106, 0.2);
   --accent-emerald: #63b995;
   --hairline: rgba(244, 241, 234, 0.13);
@@ -59,7 +58,6 @@ body {
 
 /* --------------------------------------------------------------------------
    1. Fixed Cross-Fading Background Layer (Locked to 100lvh)
-      Matched to #080809 so dark studio photos blend seamlessly edge-to-edge.
    -------------------------------------------------------------------------- */
 .bg-stage {
   position: fixed;
@@ -77,9 +75,9 @@ body {
   width: 100%;
   height: 100%;
   background-color: var(--bg-obsidian);
-  background-size: var(--size-mobile, cover);
+  background-size: var(--size-mobile, auto 56%);
   background-repeat: no-repeat;
-  background-position: var(--focal-mobile, 50% 24%);
+  background-position: var(--focal-mobile, 76% 4%);
   opacity: 0;
   transition: opacity 2.4s ease-in-out;
   will-change: opacity;
@@ -89,17 +87,22 @@ body {
   opacity: 1;
 }
 
-/* Mobile-first scrim: keeps top 32svh showcase window clear for the bow tie */
+/* Preloads the primary mug background immediately via CSS */
+#bgLayerA {
+  background-image: url("assets/bg/mustache-mug.jpeg");
+}
+
+/* Mobile-first scrim: keeps top showcase window clear for the mug */
 .bg-scrim {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(8, 8, 9, 0.55) 0%,
-    rgba(8, 8, 9, 0.08) 18%,
-    rgba(8, 8, 9, 0.16) 32%,
-    rgba(8, 8, 9, 0.92) 45%,
-    rgba(8, 8, 9, 0.98) 100%
+    rgba(5, 5, 5, 0.45) 0%,
+    rgba(5, 5, 5, 0.0) 16%,
+    rgba(5, 5, 5, 0.0) 34%,
+    rgba(5, 5, 5, 0.9) 46%,
+    rgba(5, 5, 5, 0.98) 100%
   );
 }
 
@@ -176,7 +179,6 @@ body {
   color: var(--text-secondary);
 }
 
-/* Mobile Hamburger Toggle */
 .nav-toggle {
   display: inline-flex;
   flex-direction: column;
@@ -208,14 +210,13 @@ body {
   transform: translateY(-3.25px) rotate(-45deg);
 }
 
-/* Mobile Slide-Down Nav Drawer */
 .primary-nav {
   display: none;
   position: absolute;
   top: calc(100% + 0.65rem);
   left: 0;
   right: 0;
-  background: rgba(12, 12, 14, 0.97);
+  background: rgba(10, 10, 11, 0.97);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--hairline);
@@ -289,7 +290,7 @@ body {
    4. Main Content & Live Regulatory Alert Pill
    -------------------------------------------------------------------------- */
 .main-content {
-  margin-top: 28svh;
+  margin-top: 29svh;
   padding-bottom: 2rem;
 }
 
@@ -298,7 +299,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(16, 16, 18, 0.88);
+  background: rgba(14, 14, 16, 0.88);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
@@ -519,7 +520,7 @@ body {
   align-items: center;
   gap: 0.5rem;
   align-self: flex-start;
-  background: rgba(12, 12, 14, 0.78);
+  background: rgba(10, 10, 11, 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
@@ -560,7 +561,7 @@ body {
   bottom: 1.25rem;
   right: 1.25rem;
   z-index: 50;
-  background: #141417;
+  background: #121215;
   color: var(--text-primary);
   border: 1px solid var(--accent-gold);
   border-radius: 6px;
@@ -620,16 +621,16 @@ body {
   }
 
   .bg-layer {
-    background-size: var(--size-tablet, contain);
-    background-position: var(--focal-tablet, 92% 50%);
+    background-size: var(--size-tablet, cover);
+    background-position: var(--focal-tablet, 78% 68%);
   }
 
   .bg-scrim {
     background: linear-gradient(
       90deg,
-      rgba(8, 8, 9, 0.95) 0%,
-      rgba(8, 8, 9, 0.82) 56%,
-      rgba(8, 8, 9, 0.18) 100%
+      rgba(5, 5, 5, 0.92) 0%,
+      rgba(5, 5, 5, 0.75) 54%,
+      rgba(5, 5, 5, 0.12) 100%
     );
   }
 
@@ -650,7 +651,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   8. Desktop Breakpoint (1024px+): Split-Screen Index + Unobstructed Subject
+   8. Desktop Breakpoint (1024px+): Split-Screen Index + Unobstructed Mug
    -------------------------------------------------------------------------- */
 @media (min-width: 1024px) {
   .page-shell {
@@ -658,18 +659,17 @@ body {
   }
 
   .bg-layer {
-    background-size: var(--size-desktop, contain);
-    background-position: var(--focal-desktop, 88% 50%);
+    background-size: var(--size-desktop, cover);
+    background-position: var(--focal-desktop, 78% 65%);
   }
 
-  /* Keeps left 60% crisp for typography while leaving the bow tie completely clear on the right */
+  /* Subtle scrim on the left while leaving the mug on the right 100% untouched */
   .bg-scrim {
     background: linear-gradient(
       90deg,
-      rgba(8, 8, 9, 0.96) 0%,
-      rgba(8, 8, 9, 0.88) 48%,
-      rgba(8, 8, 9, 0.42) 64%,
-      rgba(8, 8, 9, 0.0) 80%
+      rgba(5, 5, 5, 0.88) 0%,
+      rgba(5, 5, 5, 0.65) 48%,
+      rgba(5, 5, 5, 0.0) 68%
     );
   }
 
