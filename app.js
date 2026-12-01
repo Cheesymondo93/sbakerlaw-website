@@ -1,36 +1,11 @@
 /**
  * sbakerlaw.co.uk — S Baker Law Homepage Controller
- * 1. Live regulatory & council fee alert loader (from changelog.json)
- * 2. One-click email copy & mobile navigation toggle
+ * One-click email copy & mobile navigation drawer
  */
 
 (function () {
   "use strict";
 
-  /* ------------------------------------------------------------------------
-     1. LIVE REGULATORY & COUNCIL FEE ALERT LOADER
-     ------------------------------------------------------------------------ */
-  const alertTextEl = document.getElementById("liveAlertText");
-
-  async function loadLatestAlert() {
-    if (!alertTextEl) return;
-    try {
-      const response = await fetch("changelog.json", { cache: "no-cache" });
-      if (!response.ok) return;
-      const entries = await response.json();
-      if (Array.isArray(entries) && entries.length > 0 && entries[0].headline) {
-        alertTextEl.textContent = `${entries[0].headline} (${entries[0].date})`;
-      }
-    } catch (_) {
-      // Keep default status text if offline
-    }
-  }
-
-  loadLatestAlert();
-
-  /* ------------------------------------------------------------------------
-     2. ONE-CLICK EMAIL COPY & MOBILE NAVIGATION DRAWER
-     ------------------------------------------------------------------------ */
   const copyToast = document.getElementById("copyToast");
   let toastTimeout = null;
 
