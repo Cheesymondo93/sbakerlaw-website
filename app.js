@@ -1,163 +1,14 @@
 /**
  * sbakerlaw.co.uk — S Baker Law Homepage Controller
- * 1. Cross-fading personal photo background engine
- * 2. Live regulatory & council fee alert loader (from changelog.json)
- * 3. One-click email copy & mobile navigation toggle
+ * 1. Live regulatory & council fee alert loader (from changelog.json)
+ * 2. One-click email copy & mobile navigation toggle
  */
 
 (function () {
   "use strict";
 
   /* ------------------------------------------------------------------------
-     1. PERSONAL BACKGROUND SLIDES CONFIGURATION
-        Upload your photo to assets/bg/mustache-mug.jpeg.
-        Add more entries to BG_SLIDES when you want multiple photos to cycle.
-     ------------------------------------------------------------------------ */
-  const BG_SLIDES = [
-    {
-      desktop: "assets/bg/mustache-mug.jpeg",
-      mobile: "assets/bg/mustache-mug.jpeg",
-      sizeDesktop: "cover",
-      sizeTablet: "cover",
-      sizeMobile: "auto 56%",
-      focalDesktop: "78% 65%",
-      focalTablet: "78% 68%",
-      focalMobile: "76% 4%"
-    }
-  ];
-
-  const SLIDE_INTERVAL_MS = 10000;
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isMobileQuery = window.matchMedia("(max-width: 767px)");
-
-  const layerA = document.getElementById("bgLayerA");
-  const layerB = document.getElementById("bgLayerB");
-  const controlsWrap = document.getElementById("bgControls");
-  const counterEl = document.getElementById("bgCounter");
-  const toggleBtn = document.getElementById("bgToggleBtn");
-  const nextBtn = document.getElementById("bgNextBtn");
-
-  let currentIndex = 0;
-  let activeLayer = layerA;
-  let inactiveLayer = layerB;
-  let isPaused = prefersReducedMotion;
-  let timerId = null;
-
-  function getSlideSrc(slide) {
-    return isMobileQuery.matches && slide.mobile ? slide.mobile : slide.desktop;
-  }
-
-  function applySlideToLayer(layer, slide, onReady) {
-    const src = getSlideSrc(slide);
-    layer.style.setProperty("--size-desktop", slide.sizeDesktop || "cover");
-    layer.style.setProperty("--size-tablet", slide.sizeTablet || slide.sizeDesktop || "cover");
-    layer.style.setProperty("--size-mobile", slide.sizeMobile || "cover");
-    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "78% 65%");
-    layer.style.setProperty("--focal-tablet", slide.focalTablet || "78% 68%");
-    layer.style.setProperty("--focal-mobile", slide.focalMobile || "76% 4%");
-
-    // Try exact path first, then fallback extensions/root path if needed
-    const candidates = [
-      src,
-      src.replace(/\.jpeg$/i, ".jpg"),
-      src.replace(/^assets\/bg\//i, "")
-    ];
-
-    function tryNext(idx) {
-      if (idx >= candidates.length) {
-        if (onReady) onReady();
-        return;
-      }
-      const img = new Image();
-      img.onload = () => {
-        layer.style.backgroundImage = `url("${candidates[idx]}")`;
-        if (onReady) onReady();
-      };
-      img.onerror = () => tryNext(idx + 1);
-      img.src = candidates[idx];
-    }
-
-    tryNext(0);
-  }
-
-  function updateCounter() {
-    if (!counterEl) return;
-    const current = String(currentIndex + 1).padStart(2, "0");
-    const total = String(BG_SLIDES.length).padStart(2, "0");
-    counterEl.textContent = `Photo ${current} / ${total}`;
-  }
-
-  function showSlide(nextIndex) {
-    if (!layerA || !layerB || BG_SLIDES.length === 0) return;
-    currentIndex = (nextIndex + BG_SLIDES.length) % BG_SLIDES.length;
-    const slide = BG_SLIDES[currentIndex];
-
-    applySlideToLayer(inactiveLayer, slide, () => {
-      inactiveLayer.classList.add("is-active");
-      activeLayer.classList.remove("is-active");
-
-      const temp = activeLayer;
-      activeLayer = inactiveLayer;
-      inactiveLayer = temp;
-      updateCounter();
-    });
-  }
-
-  function startSlideshow() {
-    stopSlideshow();
-    if (isPaused || BG_SLIDES.length <= 1) return;
-    timerId = window.setInterval(() => {
-      showSlide(currentIndex + 1);
-    }, SLIDE_INTERVAL_MS);
-  }
-
-  function stopSlideshow() {
-    if (timerId !== null) {
-      window.clearInterval(timerId);
-      timerId = null;
-    }
-  }
-
-  if (layerA && BG_SLIDES.length > 0) {
-    applySlideToLayer(layerA, BG_SLIDES[0], () => {
-      layerA.classList.add("is-active");
-      updateCounter();
-    });
-
-    if (BG_SLIDES.length > 1 && controlsWrap) {
-      controlsWrap.hidden = false;
-
-      if (toggleBtn) {
-        toggleBtn.textContent = isPaused ? "Play" : "Pause";
-        toggleBtn.addEventListener("click", () => {
-          isPaused = !isPaused;
-          toggleBtn.textContent = isPaused ? "Play" : "Pause";
-          toggleBtn.setAttribute("aria-label", isPaused ? "Play background slideshow" : "Pause background slideshow");
-          if (isPaused) {
-            stopSlideshow();
-          } else {
-            startSlideshow();
-          }
-        });
-      }
-
-      if (nextBtn) {
-        nextBtn.addEventListener("click", () => {
-          showSlide(currentIndex + 1);
-          if (!isPaused) startSlideshow();
-        });
-      }
-
-      startSlideshow();
-    }
-
-    isMobileQuery.addEventListener("change", () => {
-      applySlideToLayer(activeLayer, BG_SLIDES[currentIndex]);
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     2. LIVE REGULATORY & COUNCIL FEE ALERT LOADER
+     1. LIVE REGULATORY & COUNCIL FEE ALERT LOADER
      ------------------------------------------------------------------------ */
   const alertTextEl = document.getElementById("liveAlertText");
 
@@ -178,7 +29,7 @@
   loadLatestAlert();
 
   /* ------------------------------------------------------------------------
-     3. ONE-CLICK EMAIL COPY & MOBILE NAVIGATION DRAWER
+     2. ONE-CLICK EMAIL COPY & MOBILE NAVIGATION DRAWER
      ------------------------------------------------------------------------ */
   const copyToast = document.getElementById("copyToast");
   let toastTimeout = null;
