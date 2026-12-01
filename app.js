@@ -10,32 +10,20 @@
 
   /* ------------------------------------------------------------------------
      1. PERSONAL BACKGROUND SLIDES CONFIGURATION
-        Save your burgundy bow tie photo as assets/bg/burgundy-bowtie.jpg.
-        Add more objects to BG_SLIDES as you capture new workspace photos—
-        the slideshow controls in the footer will appear automatically.
+        Upload your photo to assets/bg/mustache-mug.jpeg.
+        Add more entries to BG_SLIDES when you want multiple photos to cycle.
      ------------------------------------------------------------------------ */
   const BG_SLIDES = [
     {
-      desktop: "assets/bg/burgundy-bowtie.jpg",
-      mobile: "assets/bg/burgundy-bowtie.jpg",
-      sizeDesktop: "contain",
-      sizeTablet: "contain",
-      sizeMobile: "135%",
-      focalDesktop: "88% 50%",
-      focalTablet: "94% 50%",
-      focalMobile: "50% 24%"
-    }
-    /* Example for adding your second photo later:
-    ,{
-      desktop: "assets/bg/desk-coffee.jpg",
-      mobile: "assets/bg/desk-coffee.jpg",
+      desktop: "assets/bg/mustache-mug.jpeg",
+      mobile: "assets/bg/mustache-mug.jpeg",
       sizeDesktop: "cover",
       sizeTablet: "cover",
-      sizeMobile: "cover",
-      focalDesktop: "78% 45%",
-      focalMobile: "60% 28%"
+      sizeMobile: "auto 56%",
+      focalDesktop: "78% 65%",
+      focalTablet: "78% 68%",
+      focalMobile: "76% 4%"
     }
-    */
   ];
 
   const SLIDE_INTERVAL_MS = 10000;
@@ -64,20 +52,32 @@
     layer.style.setProperty("--size-desktop", slide.sizeDesktop || "cover");
     layer.style.setProperty("--size-tablet", slide.sizeTablet || slide.sizeDesktop || "cover");
     layer.style.setProperty("--size-mobile", slide.sizeMobile || "cover");
-    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "82% 50%");
-    layer.style.setProperty("--focal-tablet", slide.focalTablet || "86% 50%");
-    layer.style.setProperty("--focal-mobile", slide.focalMobile || "50% 24%");
+    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "78% 65%");
+    layer.style.setProperty("--focal-tablet", slide.focalTablet || "78% 68%");
+    layer.style.setProperty("--focal-mobile", slide.focalMobile || "76% 4%");
 
-    const img = new Image();
-    img.onload = () => {
-      layer.style.backgroundImage = `url("${src}")`;
-      if (onReady) onReady();
-    };
-    img.onerror = () => {
-      layer.style.backgroundImage = "none";
-      if (onReady) onReady();
-    };
-    img.src = src;
+    // Try exact path first, then fallback extensions/root path if needed
+    const candidates = [
+      src,
+      src.replace(/\.jpeg$/i, ".jpg"),
+      src.replace(/^assets\/bg\//i, "")
+    ];
+
+    function tryNext(idx) {
+      if (idx >= candidates.length) {
+        if (onReady) onReady();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        layer.style.backgroundImage = `url("${candidates[idx]}")`;
+        if (onReady) onReady();
+      };
+      img.onerror = () => tryNext(idx + 1);
+      img.src = candidates[idx];
+    }
+
+    tryNext(0);
   }
 
   function updateCounter() {
