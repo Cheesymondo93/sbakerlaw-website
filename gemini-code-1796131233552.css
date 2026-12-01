@@ -1,0 +1,690 @@
+/* ==========================================================================
+   sbakerlaw.co.uk — Minimalist Editorial Conveyancing Utilities Stylesheet
+   Mobile-First Responsive Architecture (lvh/svh viewport locking)
+   ========================================================================== */
+
+:root {
+  --bg-charcoal: #121312;
+  --bg-surface: rgba(18, 19, 18, 0.78);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --text-primary: #f4f1ea;
+  --text-secondary: #b5b0a4;
+  --text-muted: #868278;
+  --accent-gold: #d4af6a;
+  --accent-gold-soft: rgba(212, 175, 106, 0.22);
+  --accent-emerald: #63b995;
+  --hairline: rgba(244, 241, 234, 0.13);
+  --hairline-hover: rgba(212, 175, 106, 0.55);
+
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-charcoal);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg-charcoal);
+  overflow-x: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   1. Fixed Cross-Fading Background Layer (Zero Mobile Scroll Jump via 100lvh)
+   -------------------------------------------------------------------------- */
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 78% 35%, #2d261e 0%, #161716 55%, #0e0f0e 100%);
+}
+
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: var(--focal-mobile, 62% 28%);
+  opacity: 0;
+  transition: opacity 2.4s ease-in-out;
+  will-change: opacity;
+}
+
+.bg-layer.is-active {
+  opacity: 1;
+}
+
+/* Mobile-first scrim: leaves top 30svh showcase window clear, fades smoothly into dark base */
+.bg-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 19, 18, 0.65) 0%,
+    rgba(18, 19, 18, 0.22) 18%,
+    rgba(18, 19, 18, 0.35) 30%,
+    rgba(18, 19, 18, 0.94) 44%,
+    rgba(18, 19, 18, 0.98) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   2. Page Layout Shell
+   -------------------------------------------------------------------------- */
+.page-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.15rem 1.25rem 1.5rem;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   3. Header & Navigation
+   -------------------------------------------------------------------------- */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: relative;
+  z-index: 20;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: var(--text-primary);
+  min-height: 44px;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+  transition: transform 0.3s var(--ease-editorial);
+}
+
+.brand:hover .brand-logo {
+  transform: scale(1.04);
+}
+
+.brand-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+}
+
+.brand-divider {
+  color: var(--accent-gold);
+  opacity: 0.75;
+  display: none;
+}
+
+.brand-sub {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Mobile Hamburger Toggle */
+.nav-toggle {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nav-toggle span {
+  display: block;
+  width: 20px;
+  height: 1.5px;
+  background: var(--text-primary);
+  transition: transform 0.25s ease;
+}
+
+.nav-toggle[aria-expanded="true"] span:first-child {
+  transform: translateY(3.25px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded="true"] span:last-child {
+  transform: translateY(-3.25px) rotate(-45deg);
+}
+
+/* Mobile Slide-Down Nav Drawer */
+.primary-nav {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.65rem);
+  left: 0;
+  right: 0;
+  background: rgba(18, 19, 18, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.primary-nav.is-open {
+  display: flex;
+}
+
+.nav-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.92rem;
+  padding: 0.65rem 0.25rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.is-current {
+  color: var(--text-primary);
+}
+
+.nav-contact-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  min-height: 44px;
+}
+
+.nav-email {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-gold);
+  text-decoration: none;
+}
+
+.nav-email:hover {
+  text-decoration: underline;
+}
+
+.copy-btn {
+  background: var(--bg-pill);
+  color: var(--text-primary);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 0.3rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+  min-height: 32px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent-gold);
+  background: rgba(212, 175, 106, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   4. Main Content & Live Regulatory Alert Pill
+   -------------------------------------------------------------------------- */
+.main-content {
+  /* Leaves clear top showcase window on mobile so user photos remain visible */
+  margin-top: 26svh;
+  padding-bottom: 2rem;
+}
+
+.live-alert-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(22, 23, 22, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.8rem;
+  max-width: 100%;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.22);
+  flex-shrink: 0;
+}
+
+.alert-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-gold);
+}
+
+.alert-message {
+  color: var(--text-primary);
+}
+
+.alert-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  margin-left: 0.2rem;
+}
+
+.alert-link:hover {
+  color: var(--accent-gold);
+}
+
+/* --------------------------------------------------------------------------
+   5. Numbered Tool Index (01–08)
+   -------------------------------------------------------------------------- */
+.tool-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem 2.25rem;
+}
+
+.tool-item {
+  border-top: 1px solid var(--hairline);
+  transition: border-color 0.25s var(--ease-editorial);
+}
+
+.tool-item:hover {
+  border-top-color: var(--hairline-hover);
+}
+
+.tool-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.95rem;
+  padding: 0.95rem 0.25rem;
+  min-height: 64px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.25s var(--ease-editorial);
+}
+
+.tool-link:hover {
+  transform: translateX(4px);
+}
+
+.tool-num {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3vw, 2.35rem);
+  font-weight: 500;
+  line-height: 0.95;
+  color: rgba(244, 241, 234, 0.78);
+  min-width: 2.35rem;
+  transition: color 0.25s ease;
+}
+
+.tool-link:hover .tool-num {
+  color: var(--accent-gold);
+}
+
+.tool-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+
+.tool-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.22rem, 1.8vw, 1.42rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tool-arrow {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--accent-gold);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.tool-link:hover .tool-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.status-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  border: 1px solid rgba(212, 175, 106, 0.35);
+}
+
+.tool-desc {
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+/* Mini colour-coded segmented bar preview on item 07 */
+.budget-bar-preview {
+  display: flex;
+  width: 100%;
+  max-width: 210px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-top: 0.3rem;
+  opacity: 0.88;
+}
+
+.budget-bar-preview span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Footer & Slideshow Controls
+   -------------------------------------------------------------------------- */
+.site-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(244, 241, 234, 0.08);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--accent-emerald);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.footer-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.footer-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.footer-email-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent-gold);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.footer-email-btn:hover {
+  text-decoration: underline;
+}
+
+.bg-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  background: rgba(18, 19, 18, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+}
+
+.bg-counter {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  padding: 0 0.25rem;
+}
+
+.bg-ctrl-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.bg-ctrl-btn:hover {
+  border-color: var(--hairline-hover);
+  color: var(--accent-gold);
+}
+
+/* Copy Confirmation Toast */
+.copy-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 50;
+  background: #1c1e1c;
+  color: var(--text-primary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 6px;
+  padding: 0.6rem 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.copy-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   7. Tablet Breakpoint (768px – 1023px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 768px) {
+  .page-shell {
+    padding: 1.65rem 2.25rem 1.75rem;
+  }
+
+  .brand-divider {
+    display: inline;
+  }
+
+  .nav-toggle {
+    display: none;
+  }
+
+  .primary-nav {
+    display: flex;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    background: transparent;
+    backdrop-filter: none;
+    border: none;
+    padding: 0;
+    gap: 1.35rem;
+    box-shadow: none;
+  }
+
+  .nav-link {
+    padding: 0.25rem 0;
+    border-bottom: none;
+    font-size: 0.85rem;
+  }
+
+  .nav-contact-group {
+    padding-top: 0;
+    padding-left: 0.85rem;
+    border-left: 1px solid var(--hairline);
+  }
+
+  .bg-scrim {
+    background: linear-gradient(
+      115deg,
+      rgba(18, 19, 18, 0.95) 0%,
+      rgba(18, 19, 18, 0.86) 56%,
+      rgba(18, 19, 18, 0.35) 100%
+    );
+  }
+
+  .main-content {
+    margin-top: 2.5rem;
+  }
+
+  .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 2.5rem;
+  }
+
+  .site-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Desktop Breakpoint (1024px+): Split-Screen Editorial Index + Open Photo
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .page-shell {
+    padding: 2rem 3.25rem 2rem;
+  }
+
+  .bg-layer {
+    background-position: var(--focal-desktop, 78% 45%);
+  }
+
+  /* Keeps left 60% high-contrast for typography while leaving right 40% photo crisp */
+  .bg-scrim {
+    background: linear-gradient(
+      90deg,
+      rgba(18, 19, 18, 0.96) 0%,
+      rgba(18, 19, 18, 0.91) 46%,
+      rgba(18, 19, 18, 0.58) 64%,
+      rgba(18, 19, 18, 0.14) 84%,
+      rgba(18, 19, 18, 0.08) 100%
+    );
+  }
+
+  .main-content {
+    max-width: 61%;
+    margin-top: 1.75rem;
+    margin-bottom: auto;
+    padding-top: 1.5rem;
+  }
+
+  .tool-grid {
+    gap: 0.5rem 2.75rem;
+  }
+
+  .tool-link {
+    padding: 1.1rem 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-layer,
+  .tool-link,
+  .brand-logo,
+  .copy-toast {
+    transition: none !important;
+  }
+}
