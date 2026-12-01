@@ -11,7 +11,7 @@
   --accent-gold-soft: rgba(212, 175, 106, 0.2);
   --accent-emerald: #63b995;
   --hairline: rgba(244, 241, 234, 0.14);
-  --hairline-hover: rgba(212, 175, 106, 0.6);
+  --hairline-hover: rgba(212, 175, 106, 0.65);
 
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -68,7 +68,7 @@ html, body {
   background: linear-gradient(
     90deg,
     rgba(5, 5, 5, 0.85) 0%,
-    rgba(5, 5, 5, 0.5) 48%,
+    rgba(5, 5, 5, 0.45) 48%,
     rgba(5, 5, 5, 0) 66%
   );
 }
@@ -175,62 +175,21 @@ html, body {
 .copy-btn:hover { border-color: var(--accent-gold); }
 
 /* --------------------------------------------------------------------------
-   3. Main Content & Live Alert Pill
+   3. Main Content & Two-Column Unnumbered Tool Links
    -------------------------------------------------------------------------- */
 .main-content {
-  max-width: 61%;
-  margin: 2rem 0 auto;
-  padding-top: 1rem;
-  padding-bottom: 2rem;
+  max-width: 58%;
+  margin: auto 0;
+  padding: 2rem 0;
 }
 
-.live-alert-bar {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  background: rgba(14, 14, 16, 0.88);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  padding: 0.45rem 0.95rem;
-  margin-bottom: 1.6rem;
-  font-size: 0.8rem;
-}
-
-.pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.22);
-}
-
-.alert-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  color: var(--accent-gold);
-}
-
-.alert-link {
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-}
-
-.alert-link:hover { color: var(--accent-gold); }
-
-/* --------------------------------------------------------------------------
-   4. Two-Column Numbered Tool Grid (01–08)
-   -------------------------------------------------------------------------- */
 .tool-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 2.75rem;
+  gap: 0.25rem 3rem;
 }
 
 .tool-item {
@@ -242,44 +201,28 @@ html, body {
 
 .tool-link {
   display: flex;
-  align-items: flex-start;
-  gap: 0.95rem;
-  padding: 1.05rem 0.25rem;
+  align-items: center;
+  padding: 1.35rem 0.25rem;
   text-decoration: none;
   color: inherit;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s ease, color 0.2s ease;
 }
 
-.tool-link:hover { transform: translateX(4px); }
-
-.tool-num {
-  font-family: var(--font-serif);
-  font-size: 2.3rem;
-  font-weight: 500;
-  line-height: 0.95;
-  color: rgba(244, 241, 234, 0.76);
-  min-width: 2.35rem;
-}
-
-.tool-link:hover .tool-num { color: var(--accent-gold); }
-
-.tool-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  flex: 1;
+.tool-link:hover {
+  transform: translateX(5px);
+  color: var(--accent-gold);
 }
 
 .tool-title {
   font-family: var(--font-serif);
-  font-size: 1.38rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-primary);
+  font-size: 1.48rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: inherit;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.55rem;
 }
 
 .tool-arrow {
@@ -296,34 +239,16 @@ html, body {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   text-transform: uppercase;
-  padding: 0.12rem 0.45rem;
+  letter-spacing: 0.05em;
+  padding: 0.14rem 0.48rem;
   border-radius: 4px;
   background: var(--accent-gold-soft);
   color: var(--accent-gold);
   border: 1px solid rgba(212, 175, 106, 0.35);
 }
 
-.tool-desc {
-  font-size: 0.82rem;
-  line-height: 1.42;
-  color: var(--text-secondary);
-}
-
-.budget-bar-preview {
-  display: flex;
-  width: 100%;
-  max-width: 210px;
-  height: 5px;
-  border-radius: 999px;
-  overflow: hidden;
-  gap: 2px;
-  margin-top: 0.3rem;
-}
-
-.budget-bar-preview span { display: block; height: 100%; border-radius: 2px; }
-
 /* --------------------------------------------------------------------------
-   5. Footer & Copy Toast
+   4. Footer & Copy Toast
    -------------------------------------------------------------------------- */
 .site-footer {
   display: flex;
@@ -364,8 +289,6 @@ html, body {
   cursor: pointer;
 }
 
-.bg-controls[hidden] { display: none; }
-
 .copy-toast {
   position: fixed;
   bottom: 1.25rem;
@@ -386,7 +309,7 @@ html, body {
 .copy-toast.is-visible { opacity: 1; }
 
 /* --------------------------------------------------------------------------
-   6. Tablet & Mobile Adaptation (< 1024px)
+   5. Tablet & Mobile Adaptation (< 1024px)
    -------------------------------------------------------------------------- */
 @media (max-width: 1023px) {
   .page-shell { padding: 1.5rem 2rem; }
@@ -455,4 +378,6 @@ html, body {
 
   .main-content { margin-top: 31svh; }
   .tool-grid { grid-template-columns: 1fr; }
+  .tool-link { padding: 1.05rem 0.25rem; }
+  .tool-title { font-size: 1.32rem; }
 }
