@@ -1,5 +1,5 @@
 /* ==========================================================================
-   sbakerlaw.co.uk — S Baker Law Editorial Stylesheet (Desktop-First)
+   sbakerlaw.co.uk — S Baker Law Editorial Stylesheet
    ========================================================================== */
 
 :root {
@@ -40,7 +40,7 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   1. Background Coffee Mug Layer (Desktop Default)
+   1. Background Coffee Mug Photo & Scrim
    -------------------------------------------------------------------------- */
 .bg-stage {
   position: fixed;
@@ -52,17 +52,14 @@ html, body {
   background-color: var(--bg-obsidian);
 }
 
-.bg-layer {
+.bg-photo {
   position: absolute;
   inset: 0;
-  background-color: var(--bg-obsidian);
-  background-repeat: no-repeat;
-}
-
-#bgLayerA {
-  background-image: url("assets/bg/mustache-mug.jpeg");
-  background-size: cover;
-  background-position: right bottom;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right bottom;
+  display: block;
 }
 
 .bg-scrim {
@@ -440,10 +437,10 @@ html, body {
   .nav-link { padding: 0.65rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   .nav-contact-group { border-left: none; padding-left: 0; padding-top: 0.5rem; justify-content: space-between; }
 
-  /* Frames the mug cleanly in the top-right showcase window on mobile */
-  #bgLayerA {
-    background-size: 165% auto;
-    background-position: 86% 24%;
+  .bg-photo {
+    height: 46svh;
+    object-fit: cover;
+    object-position: 78% 75%;
   }
 
   .bg-scrim {
@@ -456,6 +453,6 @@ html, body {
     );
   }
 
-  .main-content { margin-top: 29svh; }
+  .main-content { margin-top: 31svh; }
   .tool-grid { grid-template-columns: 1fr; }
 }
