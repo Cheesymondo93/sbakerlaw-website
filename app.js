@@ -1,6 +1,6 @@
 /**
- * sbakerlaw.co.uk — Homepage Controller
- * 1. Cross-fading personal photo background engine (desktop + mobile crops)
+ * sbakerlaw.co.uk — S Baker Law Homepage Controller
+ * 1. Cross-fading personal photo background engine
  * 2. Live regulatory & council fee alert loader (from changelog.json)
  * 3. One-click email copy & mobile navigation toggle
  */
@@ -10,36 +10,41 @@
 
   /* ------------------------------------------------------------------------
      1. PERSONAL BACKGROUND SLIDES CONFIGURATION
-        Drop your photos into /assets/bg/ and update the filenames below.
-        If a file is missing, the CSS warm dark-oak gradient acts as a clean fallback.
+        Save your burgundy bow tie photo as assets/bg/burgundy-bowtie.jpg.
+        Add more objects to BG_SLIDES as you capture new workspace photos—
+        the slideshow controls in the footer will appear automatically.
      ------------------------------------------------------------------------ */
   const BG_SLIDES = [
     {
-      desktop: "assets/bg/desk-mug-desktop.jpg",
-      mobile: "assets/bg/desk-mug-mobile.jpg",
-      focalDesktop: "78% 45%",
-      focalMobile: "62% 28%"
-    },
-    {
-      desktop: "assets/bg/bowtie-pen-desktop.jpg",
-      mobile: "assets/bg/bowtie-pen-mobile.jpg",
-      focalDesktop: "76% 50%",
-      focalMobile: "55% 30%"
-    },
-    {
-      desktop: "assets/bg/portrait-desk-desktop.jpg",
-      mobile: "assets/bg/portrait-desk-mobile.jpg",
-      focalDesktop: "75% 38%",
+      desktop: "assets/bg/burgundy-bowtie.jpg",
+      mobile: "assets/bg/burgundy-bowtie.jpg",
+      sizeDesktop: "contain",
+      sizeTablet: "contain",
+      sizeMobile: "135%",
+      focalDesktop: "88% 50%",
+      focalTablet: "94% 50%",
       focalMobile: "50% 24%"
     }
+    /* Example for adding your second photo later:
+    ,{
+      desktop: "assets/bg/desk-coffee.jpg",
+      mobile: "assets/bg/desk-coffee.jpg",
+      sizeDesktop: "cover",
+      sizeTablet: "cover",
+      sizeMobile: "cover",
+      focalDesktop: "78% 45%",
+      focalMobile: "60% 28%"
+    }
+    */
   ];
 
-  const SLIDE_INTERVAL_MS = 10000; // 10 seconds per photo
+  const SLIDE_INTERVAL_MS = 10000;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isMobileQuery = window.matchMedia("(max-width: 767px)");
 
   const layerA = document.getElementById("bgLayerA");
   const layerB = document.getElementById("bgLayerB");
+  const controlsWrap = document.getElementById("bgControls");
   const counterEl = document.getElementById("bgCounter");
   const toggleBtn = document.getElementById("bgToggleBtn");
   const nextBtn = document.getElementById("bgNextBtn");
@@ -56,8 +61,12 @@
 
   function applySlideToLayer(layer, slide, onReady) {
     const src = getSlideSrc(slide);
-    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "78% 45%");
-    layer.style.setProperty("--focal-mobile", slide.focalMobile || "60% 28%");
+    layer.style.setProperty("--size-desktop", slide.sizeDesktop || "cover");
+    layer.style.setProperty("--size-tablet", slide.sizeTablet || slide.sizeDesktop || "cover");
+    layer.style.setProperty("--size-mobile", slide.sizeMobile || "cover");
+    layer.style.setProperty("--focal-desktop", slide.focalDesktop || "82% 50%");
+    layer.style.setProperty("--focal-tablet", slide.focalTablet || "86% 50%");
+    layer.style.setProperty("--focal-mobile", slide.focalMobile || "50% 24%");
 
     const img = new Image();
     img.onload = () => {
@@ -65,7 +74,6 @@
       if (onReady) onReady();
     };
     img.onerror = () => {
-      // Gracefully keep ambient dark-oak fallback if image is not yet uploaded
       layer.style.backgroundImage = "none";
       if (onReady) onReady();
     };
@@ -116,37 +124,40 @@
       updateCounter();
     });
 
-    if (toggleBtn) {
-      toggleBtn.textContent = isPaused ? "Play" : "Pause";
-      toggleBtn.addEventListener("click", () => {
-        isPaused = !isPaused;
-        toggleBtn.textContent = isPaused ? "Play" : "Pause";
-        toggleBtn.setAttribute("aria-label", isPaused ? "Play background slideshow" : "Pause background slideshow");
-        if (isPaused) {
-          stopSlideshow();
-        } else {
-          startSlideshow();
-        }
-      });
-    }
+    if (BG_SLIDES.length > 1 && controlsWrap) {
+      controlsWrap.hidden = false;
 
-    if (nextBtn) {
-      nextBtn.addEventListener("click", () => {
-        showSlide(currentIndex + 1);
-        if (!isPaused) startSlideshow();
-      });
+      if (toggleBtn) {
+        toggleBtn.textContent = isPaused ? "Play" : "Pause";
+        toggleBtn.addEventListener("click", () => {
+          isPaused = !isPaused;
+          toggleBtn.textContent = isPaused ? "Play" : "Pause";
+          toggleBtn.setAttribute("aria-label", isPaused ? "Play background slideshow" : "Pause background slideshow");
+          if (isPaused) {
+            stopSlideshow();
+          } else {
+            startSlideshow();
+          }
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          showSlide(currentIndex + 1);
+          if (!isPaused) startSlideshow();
+        });
+      }
+
+      startSlideshow();
     }
 
     isMobileQuery.addEventListener("change", () => {
       applySlideToLayer(activeLayer, BG_SLIDES[currentIndex]);
     });
-
-    startSlideshow();
   }
 
   /* ------------------------------------------------------------------------
      2. LIVE REGULATORY & COUNCIL FEE ALERT LOADER
-        Reads latest entry from changelog.json with clean offline fallback.
      ------------------------------------------------------------------------ */
   const alertTextEl = document.getElementById("liveAlertText");
 
@@ -160,7 +171,7 @@
         alertTextEl.textContent = `${entries[0].headline} (${entries[0].date})`;
       }
     } catch (_) {
-      // Retain default static status text if offline or file not yet generated
+      // Keep default status text if offline
     }
   }
 
