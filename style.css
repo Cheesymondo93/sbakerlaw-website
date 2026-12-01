@@ -1,46 +1,32 @@
 /* ==========================================================================
-   sbakerlaw.co.uk — S Baker Law Minimalist Editorial Stylesheet
-   Mobile-First Responsive Architecture (lvh/svh viewport locking)
+   sbakerlaw.co.uk — S Baker Law Editorial Stylesheet (Desktop-First)
    ========================================================================== */
 
 :root {
-  --bg-obsidian: #040404;
-  --bg-surface: rgba(10, 10, 11, 0.85);
-  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-obsidian: #050505;
   --text-primary: #f4f1ea;
   --text-secondary: #b7b2a6;
   --text-muted: #858077;
   --accent-gold: #d4af6a;
   --accent-gold-soft: rgba(212, 175, 106, 0.2);
   --accent-emerald: #63b995;
-  --hairline: rgba(244, 241, 234, 0.13);
-  --hairline-hover: rgba(212, 175, 106, 0.58);
+  --hairline: rgba(244, 241, 234, 0.14);
+  --hairline-hover: rgba(212, 175, 106, 0.6);
 
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-html {
+html, body {
+  margin: 0;
+  min-height: 100svh;
   background-color: var(--bg-obsidian);
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-height: 100svh;
-  background-color: var(--bg-obsidian);
   overflow-x: hidden;
 }
 
@@ -48,17 +34,13 @@ body {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  border: 0;
 }
 
 /* --------------------------------------------------------------------------
-   1. Fixed Background Layer (Locked to 100lvh)
-      Loads assets/bg/mustache-mug.jpeg directly via CSS for instant display.
+   1. Background Coffee Mug Layer (Desktop Default)
    -------------------------------------------------------------------------- */
 .bg-stage {
   position: fixed;
@@ -73,53 +55,42 @@ body {
 .bg-layer {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   background-color: var(--bg-obsidian);
   background-repeat: no-repeat;
-  opacity: 0;
-  transition: opacity 1.8s ease-in-out;
 }
 
 #bgLayerA {
   background-image: url("assets/bg/mustache-mug.jpeg");
-  background-size: 185% auto;
-  background-position: 92% 18px;
-  opacity: 1;
+  background-size: cover;
+  background-position: right bottom;
 }
 
-/* Mobile scrim: keeps top showcase window clear for the mug, darkens below */
 .bg-scrim {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    180deg,
-    rgba(4, 4, 4, 0.45) 0%,
-    rgba(4, 4, 4, 0.0) 15%,
-    rgba(4, 4, 4, 0.0) 36%,
-    rgba(4, 4, 4, 0.92) 48%,
-    rgba(4, 4, 4, 0.98) 100%
+    90deg,
+    rgba(5, 5, 5, 0.85) 0%,
+    rgba(5, 5, 5, 0.5) 48%,
+    rgba(5, 5, 5, 0) 66%
   );
 }
 
 /* --------------------------------------------------------------------------
-   2. Page Layout Shell
+   2. Page Shell & Header
    -------------------------------------------------------------------------- */
 .page-shell {
   position: relative;
   z-index: 1;
   min-height: 100svh;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 2rem 3.25rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1.15rem 1.25rem 1.5rem;
-  max-width: 1480px;
-  margin: 0 auto;
 }
 
-/* --------------------------------------------------------------------------
-   3. Header & Navigation
-   -------------------------------------------------------------------------- */
 .site-header {
   display: flex;
   align-items: center;
@@ -135,38 +106,22 @@ body {
   gap: 0.75rem;
   text-decoration: none;
   color: var(--text-primary);
-  min-height: 44px;
-}
-
-.brand-logo {
-  flex-shrink: 0;
-  transition: transform 0.3s var(--ease-editorial);
-}
-
-.brand:hover .brand-logo {
-  transform: scale(1.04);
 }
 
 .brand-text {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: clamp(1.12rem, 2vw, 1.38rem);
+  font-size: 1.38rem;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--text-primary);
 }
 
-.brand-divider {
-  color: var(--accent-gold);
-  opacity: 0.75;
-  display: none;
-}
+.brand-divider { color: var(--accent-gold); opacity: 0.75; }
 
 .brand-sub {
   font-size: 0.78rem;
@@ -175,82 +130,29 @@ body {
   color: var(--text-secondary);
 }
 
-.nav-toggle {
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 44px;
-  height: 44px;
-  background: var(--bg-surface);
-  border: 1px solid var(--hairline);
-  border-radius: 6px;
-  cursor: pointer;
-  padding: 0;
-}
-
-.nav-toggle span {
-  display: block;
-  width: 20px;
-  height: 1.5px;
-  background: var(--text-primary);
-  transition: transform 0.25s ease;
-}
-
-.nav-toggle[aria-expanded="true"] span:first-child {
-  transform: translateY(3.25px) rotate(45deg);
-}
-
-.nav-toggle[aria-expanded="true"] span:last-child {
-  transform: translateY(-3.25px) rotate(-45deg);
-}
+.nav-toggle { display: none; }
 
 .primary-nav {
-  display: none;
-  position: absolute;
-  top: calc(100% + 0.65rem);
-  left: 0;
-  right: 0;
-  background: rgba(10, 10, 11, 0.97);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-  padding: 0.75rem 1rem;
-  flex-direction: column;
-  gap: 0.25rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
-}
-
-.primary-nav.is-open {
   display: flex;
+  align-items: center;
+  gap: 1.4rem;
 }
 
 .nav-link {
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.92rem;
-  padding: 0.65rem 0.25rem;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.86rem;
   transition: color 0.2s ease;
 }
 
-.nav-link:hover,
-.nav-link.is-current {
-  color: var(--text-primary);
-}
+.nav-link:hover, .nav-link.is-current { color: var(--text-primary); }
 
 .nav-contact-group {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  min-height: 44px;
+  gap: 0.55rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--hairline);
 }
 
 .nav-email {
@@ -260,12 +162,10 @@ body {
   text-decoration: none;
 }
 
-.nav-email:hover {
-  text-decoration: underline;
-}
+.nav-email:hover { text-decoration: underline; }
 
 .copy-btn {
-  background: var(--bg-pill);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   border: 1px solid var(--hairline);
   border-radius: 4px;
@@ -273,20 +173,17 @@ body {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   cursor: pointer;
-  min-height: 32px;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.copy-btn:hover {
-  border-color: var(--accent-gold);
-  background: rgba(212, 175, 106, 0.14);
-}
+.copy-btn:hover { border-color: var(--accent-gold); }
 
 /* --------------------------------------------------------------------------
-   4. Main Content & Live Regulatory Alert Pill
+   3. Main Content & Live Alert Pill
    -------------------------------------------------------------------------- */
 .main-content {
-  margin-top: 31svh;
+  max-width: 61%;
+  margin: 2rem 0 auto;
+  padding-top: 1rem;
   padding-bottom: 2rem;
 }
 
@@ -296,14 +193,11 @@ body {
   align-items: center;
   gap: 0.5rem;
   background: rgba(14, 14, 16, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
   border-radius: 999px;
   padding: 0.45rem 0.95rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.6rem;
   font-size: 0.8rem;
-  max-width: 100%;
 }
 
 .pulse-dot {
@@ -312,19 +206,13 @@ body {
   border-radius: 50%;
   background: var(--accent-gold);
   box-shadow: 0 0 0 3px rgba(212, 175, 106, 0.22);
-  flex-shrink: 0;
 }
 
 .alert-label {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--accent-gold);
-}
-
-.alert-message {
-  color: var(--text-primary);
 }
 
 .alert-link {
@@ -332,54 +220,242 @@ body {
   text-decoration: none;
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  margin-left: 0.2rem;
 }
 
-.alert-link:hover {
-  color: var(--accent-gold);
-}
+.alert-link:hover { color: var(--accent-gold); }
 
 /* --------------------------------------------------------------------------
-   5. Numbered Tool Index (01–08)
+   4. Two-Column Numbered Tool Grid (01–08)
    -------------------------------------------------------------------------- */
 .tool-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.25rem 2.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 2.75rem;
 }
 
 .tool-item {
   border-top: 1px solid var(--hairline);
-  transition: border-color 0.25s var(--ease-editorial);
+  transition: border-color 0.25s ease;
 }
 
-.tool-item:hover {
-  border-top-color: var(--hairline-hover);
-}
+.tool-item:hover { border-top-color: var(--hairline-hover); }
 
 .tool-link {
   display: flex;
   align-items: flex-start;
   gap: 0.95rem;
-  padding: 0.95rem 0.25rem;
-  min-height: 64px;
+  padding: 1.05rem 0.25rem;
   text-decoration: none;
   color: inherit;
-  transition: transform 0.25s var(--ease-editorial);
+  transition: transform 0.25s ease;
 }
 
-.tool-link:hover {
-  transform: translateX(4px);
-}
+.tool-link:hover { transform: translateX(4px); }
 
 .tool-num {
   font-family: var(--font-serif);
-  font-size: clamp(1.9rem, 3vw, 2.35rem);
+  font-size: 2.3rem;
   font-weight: 500;
   line-height: 0.95;
   color: rgba(244, 241, 234, 0.76);
   min-width: 2.35rem;
-  transition: color 0.25s ease
+}
+
+.tool-link:hover .tool-num { color: var(--accent-gold); }
+
+.tool-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+
+.tool-title {
+  font-family: var(--font-serif);
+  font-size: 1.38rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tool-arrow {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  color: var(--accent-gold);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.tool-link:hover .tool-arrow { opacity: 1; }
+
+.status-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+  border: 1px solid rgba(212, 175, 106, 0.35);
+}
+
+.tool-desc {
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.budget-bar-preview {
+  display: flex;
+  width: 100%;
+  max-width: 210px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-top: 0.3rem;
+}
+
+.budget-bar-preview span { display: block; height: 100%; border-radius: 2px; }
+
+/* --------------------------------------------------------------------------
+   5. Footer & Copy Toast
+   -------------------------------------------------------------------------- */
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(244, 241, 234, 0.08);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--accent-emerald);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.footer-link { color: var(--text-secondary); text-decoration: none; }
+.footer-link:hover { color: var(--text-primary); text-decoration: underline; }
+
+.footer-email-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent-gold);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.bg-controls[hidden] { display: none; }
+
+.copy-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 50;
+  background: #121215;
+  color: var(--text-primary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 6px;
+  padding: 0.6rem 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.copy-toast.is-visible { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   6. Tablet & Mobile Adaptation (< 1024px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .page-shell { padding: 1.5rem 2rem; }
+  .main-content { max-width: 100%; }
+}
+
+@media (max-width: 767px) {
+  .page-shell { padding: 1.15rem 1.25rem 1.5rem; }
+  .brand-divider { display: none; }
+
+  .nav-toggle {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    background: rgba(10, 10, 11, 0.85);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .nav-toggle span {
+    display: block;
+    width: 20px;
+    height: 1.5px;
+    background: var(--text-primary);
+  }
+
+  .primary-nav {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.65rem);
+    left: 0;
+    right: 0;
+    background: rgba(10, 10, 11, 0.97);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+
+  .primary-nav.is-open { display: flex; }
+  .nav-link { padding: 0.65rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .nav-contact-group { border-left: none; padding-left: 0; padding-top: 0.5rem; justify-content: space-between; }
+
+  /* Frames the mug cleanly in the top-right showcase window on mobile */
+  #bgLayerA {
+    background-size: 165% auto;
+    background-position: 86% 24%;
+  }
+
+  .bg-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(5, 5, 5, 0.35) 0%,
+      rgba(5, 5, 5, 0) 16%,
+      rgba(5, 5, 5, 0) 34%,
+      rgba(5, 5, 5, 0.94) 46%
+    );
+  }
+
+  .main-content { margin-top: 29svh; }
+  .tool-grid { grid-template-columns: 1fr; }
+}
