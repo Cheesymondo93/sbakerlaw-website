@@ -189,3 +189,4 @@ svg { display: block; }
 .page-bg .bg__scrim { background: rgba(5,5,5,.78); }
 
 @media print { .bg, .bg-controls, .site-header, .toast { display: none !important; } body { background: #fff; color: #000; } }
+.page-h3 { margin: 30px 0 8px; font: 500 22px/1.2 var(--serif); color: var(--paper); }
