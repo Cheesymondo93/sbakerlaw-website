@@ -1,212 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta
-    name="description"
-    content="S Baker Law — Practical UK residential conveyancing utilities, public contact phonebook, and 100% client-side legal tools."
-  />
-  <title>S Baker Law | Conveyancing Utilities — sbakerlaw.co.uk</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S Baker Law | Conveyancing Utilities</title>
+  <meta name="description" content="Free, browser-only utilities for UK residential conveyancing: search lookup, fee estimator, checklists, protocol forms and a private PDF merger. Built by Samuel Baker.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://sbakerlaw.co.uk/">
+  <meta property="og:title" content="S Baker Law | Conveyancing Utilities">
+  <meta property="og:description" content="Practical, privacy-first tools for UK residential conveyancing.">
+  <meta property="og:url" content="https://sbakerlaw.co.uk/">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23050505'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23c9a45c' stroke-width='2'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='24' fill='%23f1ede4' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="assets/bg/mustache-mug.jpg">
 </head>
 <body>
-  <!-- Fixed Background Photo -->
-  <div class="bg-stage" aria-hidden="true">
-    <img
-      src="assets/bg/mustache-mug.jpeg?v=2"
-      alt=""
-      class="bg-photo"
-    />
-    <div class="bg-scrim"></div>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Background photos + steam -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg__slide"></div>
+    <div class="bg__slide"></div>
+    <canvas class="bg__steam" id="steam"></canvas>
+    <div class="bg__scrim"></div>
   </div>
 
-  <div class="page-shell">
-    <!-- Header & Navigation -->
-    <header class="site-header">
-      <a href="index.html" class="brand" aria-label="S Baker Law Conveyancing Utilities Home">
-        <svg
-          class="brand-logo"
-          width="38"
-          height="38"
-          viewBox="0 0 40 40"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect x="1.5" y="1.5" width="37" height="37" rx="4" stroke="#D4AF6A" stroke-width="1.25" />
-          <rect x="4.5" y="4.5" width="31" height="31" rx="2" stroke="#D4AF6A" stroke-opacity="0.35" stroke-width="0.75" />
-          <text
-            x="20"
-            y="25.5"
-            text-anchor="middle"
-            fill="#F4F1EA"
-            font-family="Cormorant Garamond, Georgia, serif"
-            font-size="17"
-            font-weight="600"
-            letter-spacing="1.5"
-          >
-            SB
-          </text>
-        </svg>
-
-        <span class="brand-text">
-          <span class="brand-name">S BAKER LAW</span>
-          <span class="brand-divider" aria-hidden="true">|</span>
-          <span class="brand-sub">Conveyancing Utilities</span>
-        </span>
+  <header class="site-header">
+    <div class="wrap header__inner">
+      <a class="brand" href="./" aria-label="S Baker Law, Conveyancing Utilities, home">
+        <span class="brand__mark" aria-hidden="true">SB</span>
+        <span class="brand__name">S BAKER LAW</span>
+        <span class="brand__sub">Conveyancing Utilities</span>
       </a>
 
-      <button
-        class="nav-toggle"
-        id="navToggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="primaryNav"
-        aria-label="Toggle navigation menu"
-      >
-        <span></span>
-        <span></span>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="sr-only">Menu</span><span class="nav-toggle__bar"></span>
       </button>
 
-      <nav class="primary-nav" id="primaryNav" aria-label="Primary Navigation">
-        <a href="#tools-index" class="nav-link is-current">Tools</a>
-        <a href="reference.html" class="nav-link">Reference</a>
-        <a href="about.html" class="nav-link">About</a>
-        <div class="nav-contact-group">
-          <a href="mailto:contact@sbakerlaw.co.uk" class="nav-email">contact@sbakerlaw.co.uk</a>
-          <button
-            type="button"
-            class="copy-btn"
-            data-copy="contact@sbakerlaw.co.uk"
-            aria-label="Copy contact@sbakerlaw.co.uk to clipboard"
-          >
-            Copy
-          </button>
+      <nav id="site-nav" class="nav" aria-label="Primary">
+        <a href="#tools" class="is-current" data-scroll>Tools</a>
+        <div class="nav__drop">
+          <button class="nav__drop-btn" aria-expanded="false" aria-controls="ref-menu">Reference</button>
+          <ul id="ref-menu" class="nav__drop-panel">
+            <li><a href="hmlr-turnaround.html">HMLR Turnaround Monitor</a></li>
+            <li><a href="llc1-tracker.html">LLC1 Migration Tracker</a></li>
+            <li><a href="search-validity.html">Search Validity Cheat-Sheet</a></li>
+            <li><a href="bank-holidays.html">Bank Holiday Calendar</a></li>
+          </ul>
         </div>
-      </nav>
-    </header>
-
-    <!-- Main Unnumbered Tool Index -->
-    <main class="main-content" id="tools-index">
-      <section aria-labelledby="index-heading">
-        <h1 id="index-heading" class="sr-only">
-          Conveyancing Utilities and Legal Workflow Tools — S Baker Law
-        </h1>
-
-        <ul class="tool-grid">
-          <li class="tool-item">
-            <a href="postcode-search.html" class="tool-link">
-              <span class="tool-title">
-                Postcode &amp; LA Search Lookup
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="directory.html" class="tool-link">
-              <span class="tool-title">
-                Public Contact Phonebook
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="fee-estimator.html" class="tool-link">
-              <span class="tool-title">
-                Estimated Fees &amp; Disbursements
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="checklist.html" class="tool-link">
-              <span class="tool-title">
-                Adaptive A4 Checklist Generator
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="protocol-forms.html" class="tool-link">
-              <span class="tool-title">
-                TA6 / TA10 Protocol Form Filler
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="enquiries-builder.html" class="tool-link">
-              <span class="tool-title">
-                Standard Enquiries Builder
-                <span class="status-badge">Beta</span>
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="seller-budget.html" class="tool-link">
-              <span class="tool-title">
-                Seller Budget &amp; Net Proceeds
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-
-          <li class="tool-item">
-            <a href="pdf-merger.html" class="tool-link">
-              <span class="tool-title">
-                PDF Pack Merger &amp; Splitter
-                <span class="tool-arrow" aria-hidden="true">&nearr;</span>
-              </span>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="site-footer">
-      <div class="footer-meta">
-        <span class="privacy-pill">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          100% Client-Side &bull; Zero Files Uploaded
+        <a href="about.html">About</a>
+        <span class="nav__contact">
+          <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+          <button class="copy-btn" data-copy="contact@sbakerlaw.co.uk" aria-label="Copy email address">Copy</button>
         </span>
-        <span class="footer-sep" aria-hidden="true">&bull;</span>
-        <a href="about.html" class="footer-link">About S Baker Law &amp; Architecture</a>
-        <span class="footer-sep" aria-hidden="true">&bull;</span>
-        <button
-          type="button"
-          class="footer-email-btn copy-btn"
-          data-copy="contact@sbakerlaw.co.uk"
-        >
-          contact@sbakerlaw.co.uk
-        </button>
-      </div>
-    </footer>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap main">
+    <a class="alert" id="alert-pill" href="#tools" aria-live="polite">
+      <span class="alert__dot" aria-hidden="true"></span>
+      <span class="alert__tag" id="alert-tag">Update</span>
+      <span class="alert__text" id="alert-text">Checking for the latest fee and registry notices…</span>
+    </a>
+
+    <h1 class="sr-only">S Baker Law: conveyancing utilities</h1>
+
+    <nav id="tools" class="menu" aria-label="Tools">
+      <ol class="menu__list">
+        <li><a href="postcode-search.html" data-hint="Resolve any UK postcode to its council, estimated CON29R/LLC1 fees and how to order each search."><span class="menu__label">Postcode &amp; LA Search Lookup</span><span class="menu__num">01</span></a></li>
+        <li><a href="directory.html" data-hint="Fuzzy-search council Land Charges, Planning and Highways desks, water boards and Companies House."><span class="menu__label">Public Contact Phonebook</span><span class="menu__num">02</span></a></li>
+        <li><a href="fee-estimator.html" data-hint="Slide a property price to compare small and large firm fees with HMLR Scale 1 and SDLT bands."><span class="menu__label">Estimated Fees &amp; Disbursements</span><span class="menu__num">03</span></a></li>
+        <li><a href="checklist.html" data-hint="Sale, purchase, lease extension or remortgage checklists that adapt to the matter and print on A4."><span class="menu__label">Adaptive A4 Checklist Generator</span><span class="menu__num">04</span></a></li>
+        <li><a href="protocol-forms.html" data-hint="A guided questionnaire that fills TA6 / TA10 locally and produces a print-ready PDF."><span class="menu__label">TA6 / TA10 Protocol Form Filler</span><span class="menu__num">05</span></a></li>
+        <li><a href="enquiries-builder.html" data-hint="Pick pre-contract issues and build structured, anonymised enquiries. Clause library growing."><span class="menu__label">Standard Enquiries Builder <span class="badge">Beta</span></span><span class="menu__num">06</span></a></li>
+        <li><a href="seller-budget.html" data-hint="Redemption, agent commission, fees and net equity in one colour-coded bar."><span class="menu__label">Seller Budget &amp; Net Proceeds</span><span class="menu__num">07</span></a></li>
+        <li><a href="pdf-merger.html" data-hint="Merge, split and redact PDF packs entirely in your browser. No upload."><span class="menu__label">PDF Pack Merger &amp; Splitter</span><span class="menu__num">08</span></a></li>
+      </ol>
+      <p class="menu__hint" id="menu-hint" aria-live="polite">Eight small tools for everyday property files.</p>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer__inner">
+      <span class="trust">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        100% Client-Side • Zero Files Uploaded
+      </span>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="about.html">About S Baker Law &amp; Architecture</a>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+      <span class="footer__note">Portfolio project. Illustrative only, not legal advice. © <span id="year">2026</span> Samuel Baker</span>
+    </div>
+  </footer>
+
+  <div class="bg-controls" role="group" aria-label="Background photos">
+    <button class="bg-controls__btn" id="bg-pause" aria-label="Pause background photos" aria-pressed="false">
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
+    </button>
+    <button class="bg-controls__btn" id="bg-next" aria-label="Next background photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
   </div>
 
-  <!-- Toast notification for one-click email copy -->
-  <div class="copy-toast" id="copyToast" role="status" aria-live="polite">
-    Copied contact@sbakerlaw.co.uk
-  </div>
-
-  <script src="app.js"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
 </body>
 </html>

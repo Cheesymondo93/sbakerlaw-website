@@ -1,6 +1,24 @@
-[
-  {
-    "date": "2026-12-01",
-    "headline": "Council CON29R fee schedules verified & HMLR LLC1 migration tracker active"
-  }
-]
+{
+  "_comment": "Newest non-expired entry is shown in the homepage alert pill. Dates are YYYY-MM-DD. 'expires' and 'link' are optional. Example entries below: replace with real, verified notices before going live.",
+  "entries": [
+    {
+      "date": "2026-12-01",
+      "tag": "Bank holiday",
+      "text": "Christmas & Boxing Day closures: plan completions and HMLR priority periods around 25–28 December.",
+      "link": "bank-holidays.html",
+      "expires": "2026-12-29"
+    },
+    {
+      "date": "2026-11-20",
+      "tag": "LLC1",
+      "text": "More councils have moved LLC1 searches to HM Land Registry. Check the migration tracker before ordering.",
+      "link": "llc1-tracker.html"
+    },
+    {
+      "date": "2026-11-01",
+      "tag": "Fees",
+      "text": "Several councils have revised CON29R search fees. The postcode lookup has the latest estimates.",
+      "link": "postcode-search.html"
+    }
+  ]
+}
