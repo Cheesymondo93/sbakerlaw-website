@@ -1,0 +1,71 @@
+/* =========================================================
+   Transaction budget calculator (extends style.css and fees.css)
+   ========================================================= */
+.bud .f-money .f-suffix { padding: 0 11px 0 2px; }
+.bud .f-money input[name=agentRate] { padding-left: 11px; }
+.f-hint { margin: -4px 0 12px; font-size: 12px; line-height: 1.45; color: var(--dim) !important; }
+.f-hint[hidden] { display: none; }
+.f-sub { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+.bud [data-mortgage][hidden] { display: none; }
+
+/* ---------- headline figures ---------- */
+.bud-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; margin-bottom: 18px; border: 1px solid var(--hair); border-radius: 4px; background: var(--hair); overflow: hidden; }
+.bud-tile { padding: 14px 16px 13px; background: rgba(8,8,8,.92); }
+.bud-tile strong { display: block; margin: 8px 0 3px; font: 500 24px/1.15 var(--mono); color: var(--paper); }
+.bud-tile.is-short strong { color: #e0a27a; }
+.bud-tile.is-ok strong { color: var(--ok); }
+
+/* ---------- statements ---------- */
+.bud-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.bud-cards > :only-child { grid-column: 1 / -1; max-width: 640px; }
+@media (max-width: 1300px) { .bud-cards { grid-template-columns: 1fr; } .bud-cards > :only-child { max-width: none; } }
+.bud-card { padding: 18px 16px 12px; border: 1px solid var(--hair); border-top: 2px solid var(--gold); border-radius: 4px; background: rgba(8,8,8,.88); font-size: 13px; }
+.bud-card h3 { margin: 0 0 12px; font: 500 22px/1.15 var(--serif); color: var(--paper); }
+.bud-card a { color: var(--gold-soft); border-bottom: 1px solid rgba(201,164,92,.35); }
+.bud-card a:hover { border-color: var(--gold); }
+.bud-card .q-sub { margin-top: 10px; }
+
+.bud-st td { width: 34%; }
+.bud-st__lead th[scope=row], .bud-st__lead td { font-weight: 600; padding-top: 2px !important; }
+.bud-st__sub th[scope=row], .bud-st__sub td { border-top: 1px solid var(--hair); font-weight: 600; }
+.bud-st__total th[scope=row], .bud-st__total td { border-top: 1px solid var(--paper); border-bottom: 3px double var(--hair); font-weight: 600; color: var(--paper); }
+.bud-st__total.is-short td { color: #e0a27a; }
+.bud-sdlt td { width: auto; white-space: nowrap; }
+.bud-sdlt thead th:nth-child(2) { width: 16%; }
+.bud-basis { margin: -4px 0 6px; font-size: 12.5px; }
+.bud-meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+.bud-meta dt { margin: 0; }
+.bud-meta dd { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--paper); }
+
+/* ---------- proportion bar ---------- */
+.bud-bar { display: flex; height: 10px; margin: 0 0 8px; border-radius: 2px; overflow: hidden; background: rgba(241,237,228,.06); }
+.bud-bar__seg { min-width: 2px; }
+.bud-bar__seg--loan     { background: #5d5a54; }
+.bud-bar__seg--agent    { background: #8a7a5c; }
+.bud-bar__seg--fees     { background: #b4ab9b; }
+.bud-bar__seg--net      { background: var(--gold); }
+.bud-bar__seg--mortgage { background: #5d5a54; }
+.bud-bar__seg--sale     { background: var(--gold); }
+.bud-bar__seg--gift     { background: #8a7a5c; }
+.bud-bar__seg--savings  { background: #b4ab9b; }
+.bud-bar__seg--gap      { background: repeating-linear-gradient(135deg, #e0a27a 0 3px, transparent 3px 6px); }
+.bud-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.bud-key li { display: inline-flex; align-items: center; gap: 6px; }
+.bud-key b { font: 500 11.5px/1 var(--mono); color: var(--paper); }
+.bud-key i { font: normal 11px/1 var(--mono); color: var(--dim); }
+.bud-key__sw { width: 10px; height: 10px; border-radius: 1px; flex: none; }
+
+/* ---------- print ---------- */
+@media print {
+  #bud-print { display: none !important; }
+  .bud-card, .bud-tile { background: none !important; break-inside: avoid; border-color: #999; margin-bottom: 12px; }
+  .bud-tiles { background: none; border: 0; }
+  .bud-cards { grid-template-columns: 1fr; }
+  .bud-card h3, .bud-tile strong, .bud-st th, .bud-st td, .bud-sdlt th, .bud-sdlt td, .bud-key b { color: #000 !important; }
+  .bud-bar, .bud-bar__seg, .bud-key__sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* keep long option text from widening the form on phones */
+.bud .fee__form, .bud .fee__out { min-width: 0; }
+.bud .f-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.bud select { max-width: 100%; text-overflow: ellipsis; }
