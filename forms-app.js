@@ -515,9 +515,12 @@
      --------------------------------------------------------- */
   function clean(font, s, multi) {
     s = String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[‘’]/g, "’").replace(/ /g, " ");
-    if (!multi) s = s.replace(/\s*\n\s*/g, " / ");
+    /* Typed line breaks: keep them in multi-line boxes, turn them into commas in single-line ones.
+       The standard PDF font cannot encode a line-break character, so it must never reach encodeText. */
+    s = s.split("\n").map(function (l) { return l.trim(); }).filter(function (l, i, arr) { return l || (multi && i > 0 && i < arr.length - 1); }).join("\n");
+    if (!multi) s = s.replace(/,?\n/g, ", ");
     var out = "";
-    for (var i = 0; i < s.length; i++) { var ch = s[i]; try { font.encodeText(ch); out += ch; } catch (e) { out += ch === "\t" ? " " : "?"; } }
+    for (var i = 0; i < s.length; i++) { var ch = s[i]; if (ch === "\n") { out += ch; continue; } try { font.encodeText(ch); out += ch; } catch (e) { out += ch === "\t" ? " " : "?"; } }
     return out.trim();
   }
   function wrap(font, text, size, maxW) {
@@ -584,7 +587,7 @@
     function newPage(first) {
       page = pdfDoc.addPage([PW, PH]); y = PH - M;
       page.drawText("Continuation sheet – " + F.code + " " + F.title, { x: M, y: y, size: 13, font: bold }); y -= 18;
-      var addr = clean(font, (a.c_address || "").replace(/\n+/g, ", "), false);
+      var addr = clean(font, a.c_address || "", false);
       if (addr) { page.drawText(wrap(font, "Property: " + addr, 9, PW - 2 * M)[0], { x: M, y: y, size: 9, font: font }); y -= 14; }
       page.drawLine({ start: { x: M, y: y }, end: { x: PW - M, y: y }, thickness: 0.5 }); y -= 18;
       if (first) { page.drawText(wrap(font, "These answers were too long for the boxes on the form. They are given in full here and form part of the seller’s answers.", 9, PW - 2 * M).join(" ").slice(0, 400), { x: M, y: y, size: 9, font: font, maxWidth: PW - 2 * M, lineHeight: 12 }); y -= 30; }

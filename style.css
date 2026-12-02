@@ -134,10 +134,15 @@ svg { display: block; }
 .menu__list a { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 4px; transition: padding .35s var(--ease), color .25s; }
 .menu__list a::before { content: ""; position: absolute; left: 0; bottom: -1px; height: 1px; width: 0; background: var(--gold); transition: width .5s var(--ease); }
 .menu__label { font: 500 22px/1.25 var(--serif); letter-spacing: .005em; }
-.menu__num { font: 400 11px/1 var(--mono); color: var(--dim); transition: color .25s; }
 .menu__list a:hover, .menu__list a:focus-visible { padding-left: 14px; color: var(--gold-soft); }
 .menu__list a:hover::before, .menu__list a:focus-visible::before { width: 100%; }
-.menu__list a:hover .menu__num, .menu__list a:focus-visible .menu__num { color: var(--gold); }
+.menu__list a.is-soon { cursor: default; }
+.menu__list a.is-soon .menu__label { color: var(--dim); }
+.menu__list a.is-soon:hover { padding-left: 4px; color: inherit; }
+.menu__list a.is-soon:hover::before { width: 0; }
+.soon { flex: none; font: 400 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.nav__drop-panel a.is-soon { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: var(--dim); cursor: default; }
+.nav__drop-panel a.is-soon:hover { background: none; color: var(--dim); }
 .badge { display: inline-block; margin-left: 8px; padding: 3px 7px; vertical-align: 3px; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(201,164,92,.5); border-radius: 3px; }
 .menu__hint { min-height: 3.4em; margin: 18px 4px 0; font-size: 13px; line-height: 1.55; color: var(--muted); transition: opacity .2s; }
 .menu__hint.is-swap { opacity: 0; }
