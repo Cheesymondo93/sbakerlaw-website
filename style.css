@@ -185,7 +185,7 @@ svg { display: block; }
 .page ul { padding-left: 1.1em; } .page li { margin: 8px 0; } .page li::marker { color: var(--gold); }
 .text-link { color: var(--gold-soft); border-bottom: 1px solid rgba(201,164,92,.4); }
 .text-link:hover { border-color: var(--gold); }
-.eyebrow { margin: 0 0 14px; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.eyebrow { margin: 0 0 12px; font: 500 14px/1.3 var(--sans); color: var(--gold-soft); }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
 .facts li { margin: 0; padding: 16px; border: 1px solid var(--hair); border-radius: 6px; background: rgba(5,5,5,.5); }
 .facts b { display: block; font: 500 26px/1.1 var(--serif); color: var(--gold-soft); }

@@ -19,15 +19,13 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="budget.css">
+  <link rel="stylesheet" href="steps.css">
 </head>
-<body class="page-bg">
+<body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <div class="bg" aria-hidden="true">
-    <div class="bg__slide"></div>
-    <div class="bg__slide"></div>
     <canvas class="bg__steam" id="steam"></canvas>
-    <div class="bg__scrim"></div>
   </div>
 
   <header class="site-header">
@@ -70,20 +68,20 @@
       <p class="fee__notice"><strong>An estimate, not advice.</strong> Tax and registration fees use the official rates for property in England as published on 2 December 2026. Other figures are illustrative starting points: replace them with your own quotes. Your conveyancer will give you a completion statement with the exact figures.</p>
     </div>
 
-    <div class="fee__layout">
+    <div class="flow">
       <form id="bud-form" class="fee__form" novalidate aria-label="Your transaction">
-        <fieldset class="f-set">
+        <fieldset class="step" data-auto data-label="Transaction">
           <legend>What are you doing?</legend>
-          <div class="seg" role="radiogroup">
-            <label><input type="radio" name="type" value="purchase"><span>Buying</span></label>
-            <label><input type="radio" name="type" value="sale"><span>Selling</span></label>
-            <label><input type="radio" name="type" value="both" checked><span>Both</span></label>
+          <div class="choices">
+            <label><input type="radio" name="type" value="purchase"><span>Buying a property</span></label>
+            <label><input type="radio" name="type" value="sale"><span>Selling a property</span></label>
+            <label><input type="radio" name="type" value="both" checked><span>Selling and buying</span></label>
           </div>
         </fieldset>
 
         <!-- ================= SALE ================= -->
-        <fieldset class="f-set" data-show="type=sale">
-          <legend>The property you are selling</legend>
+        <fieldset class="step" data-show="type=sale" data-label="Selling">
+          <legend>What are you selling for, and is it freehold or leasehold?</legend>
           <label class="f-field">
             <span class="f-label">Sale price</span>
             <span class="f-money"><span aria-hidden="true">£</span><input name="sellPrice" inputmode="numeric" autocomplete="off" value="250,000" aria-label="Sale price in pounds"></span>
@@ -95,6 +93,11 @@
               <label><input type="radio" name="sellTenure" value="L"><span>Leasehold</span></label>
             </div>
           </div>
+        </fieldset>
+
+        <fieldset class="step" data-show="type=sale" data-label="Mortgage to repay" data-sum-money="to repay" data-empty="Nothing to repay">
+          <legend>What has to be repaid from the sale?</legend>
+          <p class="step__hint">Use the redemption figure from the lender. Enter 0 if there is no mortgage.</p>
           <label class="f-field">
             <span class="f-label">Mortgage to repay (redemption figure)</span>
             <span class="f-money"><span aria-hidden="true">£</span><input name="redemption" inputmode="numeric" autocomplete="off" value="120,000" aria-label="Mortgage redemption figure in pounds"></span>
@@ -111,6 +114,10 @@
           </div>
           <p class="f-hint">Other secured loans covers a second charge or a Help to Buy equity loan, which must be repaid on sale.</p>
 
+        </fieldset>
+
+        <fieldset class="step" data-show="type=sale" data-label="Selling costs" data-sum-money="plus the agent's fee" data-empty="Agent's fee only">
+          <legend>What will the sale cost, apart from legal fees?</legend>
           <div class="f-field">
             <span class="f-label" id="ag-l">Estate agent's fee</span>
             <div class="seg" role="radiogroup" aria-labelledby="ag-l">
@@ -149,8 +156,8 @@
         </fieldset>
 
         <!-- ================= PURCHASE ================= -->
-        <fieldset class="f-set" data-show="type=purchase">
-          <legend>The property you are buying</legend>
+        <fieldset class="step" data-show="type=purchase" data-label="Buying">
+          <legend>What are you paying, and how does Stamp Duty apply to you?</legend>
           <label class="f-field">
             <span class="f-label">Purchase price</span>
             <span class="f-money"><span aria-hidden="true">£</span><input name="buyPrice" inputmode="numeric" autocomplete="off" value="350,000" aria-label="Purchase price in pounds"></span>
@@ -164,23 +171,27 @@
           </div>
           <label class="f-field">
             <span class="f-label">Your position for Stamp Duty Land Tax</span>
-            <select name="buyer">
+            <select name="buyer" data-short="SDLT:">
               <option value="ftb">First-time buyer</option>
               <option value="main" selected>Moving home, or my only home</option>
               <option value="additional">Buying an additional home</option>
             </select>
           </label>
           <p class="f-hint" id="buyer-hint" hidden></p>
-          <label class="f-check"><input type="checkbox" name="nonResident"><span>A buyer is not UK resident for SDLT purposes</span></label>
-          <label class="f-check"><input type="checkbox" name="buyNewBuild"><span>It is a new build</span></label>
-          <div data-show="buyTenure=L">
-            <label class="f-check"><input type="checkbox" name="newLease"><span>A new lease is being granted to me</span></label>
-          </div>
-          <label class="f-check"><input type="checkbox" name="buyUnreg"><span>The title is not yet registered at HM Land Registry</span></label>
         </fieldset>
 
-        <fieldset class="f-set" data-show="type=purchase">
-          <legend>How you are paying</legend>
+        <fieldset class="step" data-show="type=purchase" data-label="About the purchase" data-empty="Nothing unusual">
+          <legend>Does any of this apply to the purchase?</legend>
+          <label class="f-check"><input type="checkbox" name="nonResident" data-short="Non-UK resident buyer"><span>A buyer is not UK resident for SDLT purposes</span></label>
+          <label class="f-check"><input type="checkbox" name="buyNewBuild" data-short="New build"><span>It is a new build</span></label>
+          <div data-show="buyTenure=L">
+            <label class="f-check"><input type="checkbox" name="newLease" data-short="New lease"><span>A new lease is being granted to me</span></label>
+          </div>
+          <label class="f-check"><input type="checkbox" name="buyUnreg" data-short="Unregistered title"><span>The title is not yet registered at HM Land Registry</span></label>
+        </fieldset>
+
+        <fieldset class="step" data-show="type=purchase" data-label="Paying for it">
+          <legend>How are you paying for it?</legend>
           <label class="f-field">
             <span class="f-label">Mortgage advance</span>
             <span class="f-money"><span aria-hidden="true">£</span><input name="mortgage" inputmode="numeric" autocomplete="off" value="250,000" aria-label="Mortgage advance in pounds"></span>
@@ -188,18 +199,19 @@
           <div class="f-row">
             <label class="f-field">
               <span class="f-label">Gifted deposit</span>
-              <span class="f-money"><span aria-hidden="true">£</span><input name="gift" inputmode="numeric" autocomplete="off" value="0" aria-label="Gifted deposit in pounds"></span>
+              <span class="f-money"><span aria-hidden="true">£</span><input name="gift" data-skip-zero inputmode="numeric" autocomplete="off" value="0" aria-label="Gifted deposit in pounds"></span>
             </label>
             <label class="f-field">
               <span class="f-label">Your savings</span>
-              <span class="f-money"><span aria-hidden="true">£</span><input name="savings" inputmode="numeric" autocomplete="off" value="0" aria-label="Savings available in pounds"></span>
+              <span class="f-money"><span aria-hidden="true">£</span><input name="savings" data-skip-zero inputmode="numeric" autocomplete="off" value="0" aria-label="Savings available in pounds"></span>
             </label>
           </div>
           <p class="f-hint" data-show="type=both">Net proceeds from your sale are carried across automatically.</p>
         </fieldset>
 
-        <fieldset class="f-set" data-show="type=purchase">
-          <legend>Purchase costs</legend>
+        <fieldset class="step" data-show="type=purchase" data-label="Purchase costs" data-sum-money="in other purchase costs">
+          <legend>What else will the purchase cost?</legend>
+          <p class="step__hint">These are illustrative starting figures. Replace them with your own quotes.</p>
           <label class="f-field">
             <span class="f-label">Searches (including VAT)</span>
             <span class="f-money"><span aria-hidden="true">£</span><input name="searches" inputmode="numeric" autocomplete="off" value="350" aria-label="Searches in pounds"></span>
@@ -258,11 +270,11 @@
         </fieldset>
 
         <!-- ================= LEGAL ================= -->
-        <fieldset class="f-set">
-          <legend>Legal fees</legend>
+        <fieldset class="step" data-label="Legal fees" data-finish="Show my budget">
+          <legend>Where should the legal fee come from?</legend>
           <label class="f-field">
-            <span class="f-label">Where should the legal fee come from?</span>
-            <select name="legal">
+            <span class="f-label">Legal fee</span>
+            <select name="legal" data-short="-">
               <option value="own" selected>My own quote</option>
               <option value="bridge">Bridge McFarland LLP, published fees</option>
               <option value="goughs">Goughs Solicitors, published fees</option>
@@ -273,11 +285,11 @@
             <div class="f-row">
               <label class="f-field" data-show="type=sale">
                 <span class="f-label">Sale, including VAT</span>
-                <span class="f-money"><span aria-hidden="true">£</span><input name="sellLegal" inputmode="numeric" autocomplete="off" value="1,500" aria-label="Sale legal fee including VAT in pounds"></span>
+                <span class="f-money"><span aria-hidden="true">£</span><input name="sellLegal" data-short="sale" inputmode="numeric" autocomplete="off" value="1,500" aria-label="Sale legal fee including VAT in pounds"></span>
               </label>
               <label class="f-field" data-show="type=purchase">
                 <span class="f-label">Purchase, including VAT</span>
-                <span class="f-money"><span aria-hidden="true">£</span><input name="buyLegal" inputmode="numeric" autocomplete="off" value="1,800" aria-label="Purchase legal fee including VAT in pounds"></span>
+                <span class="f-money"><span aria-hidden="true">£</span><input name="buyLegal" data-short="purchase" inputmode="numeric" autocomplete="off" value="1,800" aria-label="Purchase legal fee including VAT in pounds"></span>
               </label>
             </div>
           </div>
@@ -291,27 +303,24 @@
             </div>
             <label class="f-field">
               <span class="f-label">How many people are buying or selling?</span>
-              <select name="people"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+              <select name="people" data-short="people:"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
             </label>
             <p class="f-hint">Uses the firm's legal fee and supplements from the <a class="text-link" href="fee-comparison.html">fee comparison</a>. Disbursements are counted separately on this page.</p>
           </div>
         </fieldset>
 
-        <p class="f-private">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          Worked out in your browser. Nothing you enter is sent or saved.
-        </p>
       </form>
+      <p class="f-private">Worked out in your browser. Nothing you enter is sent or saved.</p>
+    </div>
 
-      <section class="fee__out" aria-labelledby="res-h">
+    <section class="fee__out flow-out" id="bud-out" aria-labelledby="res-h">
         <div class="fee__out-head">
           <h2 id="res-h">Your budget</h2>
           <button type="button" class="f-btn" id="bud-print">Print or save as PDF</button>
         </div>
         <p id="bud-summary" class="fee__summary" aria-live="polite"></p>
         <div id="bud-results" class="bud__out"></div>
-      </section>
-    </div>
+    </section>
 
     <section class="fee__notes" aria-labelledby="notes-h">
       <h2 id="notes-h">How the figures are worked out</h2>
@@ -349,20 +358,12 @@
     </div>
   </footer>
 
-  <div class="bg-controls" role="group" aria-label="Background photos">
-    <button class="bg-controls__btn" id="bg-pause" aria-label="Pause background photos" aria-pressed="false">
-      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
-    </button>
-    <button class="bg-controls__btn" id="bg-next" aria-label="Next background photo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
   <script src="fees-data.js" defer></script>
   <script src="budget-data.js" defer></script>
+  <script src="steps.js" defer></script>
   <script src="budget.js" defer></script>
 </body>
 </html>

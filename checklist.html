@@ -19,15 +19,13 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="checklist.css">
+  <link rel="stylesheet" href="steps.css">
 </head>
-<body class="page-bg">
+<body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <div class="bg" aria-hidden="true">
-    <div class="bg__slide"></div>
-    <div class="bg__slide"></div>
     <canvas class="bg__steam" id="steam"></canvas>
-    <div class="bg__scrim"></div>
   </div>
 
   <header class="site-header">
@@ -64,82 +62,101 @@
 
   <main id="main" class="wrap main fee cl">
     <div class="fee__intro">
-      <p class="eyebrow">File Checklist</p>
+      <p class="eyebrow">Adaptive file checklist</p>
       <h1>Conveyancing file checklist</h1>
-      <p>A working checklist for a residential file, from instruction to archiving. Pick the matter type and answer a few questions: the list keeps only the steps that apply. Enter the key dates and it works out the deadlines that usually catch people out, such as the end of the official search priority period and the SDLT filing date.</p>
+      <p>A working checklist for a residential file, from instruction to archiving. Answer a few questions about the matter and the list keeps only the steps that apply, with the deadlines worked out. It prints as a strip to fix to the side of the file, or as a full-page working note each time you pick the file up.</p>
       <p class="fee__notice"><strong>A prompt, not a procedure.</strong> Every firm, lender and lease has its own requirements. Use this alongside your firm's procedures, the lender's instructions and the Law Society Conveyancing Protocol, not instead of them.</p>
     </div>
 
-    <div class="fee__layout">
-      <form id="cl-form" class="fee__form" novalidate aria-label="File details">
-        <fieldset class="f-set">
-          <legend>Saved files</legend>
-          <label class="f-field">
-            <span class="f-label">Open a file saved in this browser</span>
-            <select id="cl-file" name="file"></select>
-          </label>
-          <div class="cl-btns">
-            <button type="button" class="f-btn" id="cl-new">New file</button>
-            <button type="button" class="f-btn" id="cl-del">Delete this file</button>
-          </div>
-        </fieldset>
+    <div class="cl-files">
+      <label class="cl-files__pick"><span>File</span><select id="cl-file" aria-label="Saved files"></select></label>
+      <button type="button" class="linkbtn" id="cl-new">New file</button>
+      <button type="button" class="linkbtn" id="cl-del">Delete this file</button>
+    </div>
 
-        <fieldset class="f-set">
-          <legend>The file</legend>
+    <div class="flow">
+      <form id="cl-form" class="fee__form" novalidate aria-label="File details">
+        <fieldset class="step" data-label="File">
+          <legend>Which file is this?</legend>
+          <p class="step__hint">A reference and a short description are enough. Avoid client names.</p>
           <label class="f-field">
             <span class="f-label">File reference</span>
-            <input class="f-text" name="ref" autocomplete="off" maxlength="40" placeholder="e.g. CONV-0001">
+            <input class="f-text" name="ref" autocomplete="off" maxlength="40" placeholder="e.g. CONV-0001" required data-required="Enter a file reference.">
           </label>
           <label class="f-field">
             <span class="f-label">Property, in short</span>
             <input class="f-text" name="prop" autocomplete="off" maxlength="80" placeholder="e.g. Flat 2, Example House">
           </label>
-          <p class="f-hint">A reference and a short description are enough. Avoid client names.</p>
-          <label class="f-field">
-            <span class="f-label">Matter type</span>
-            <select name="type" id="cl-type"></select>
-          </label>
         </fieldset>
 
-        <fieldset class="f-set">
-          <legend>About this matter</legend>
+        <fieldset class="step" data-auto data-label="Matter">
+          <legend>What kind of matter is it?</legend>
+          <div class="choices" id="cl-types"></div>
+        </fieldset>
+
+        <fieldset class="step" data-label="About the matter" data-empty="Nothing unusual">
+          <legend>Does any of this apply?</legend>
           <div id="cl-q"></div>
         </fieldset>
 
-        <fieldset class="f-set">
-          <legend>Key dates</legend>
-          <div id="cl-dates" class="cl-dates"></div>
+        <fieldset class="step" data-auto data-label="On paper">
+          <legend>How do you keep this file on paper?</legend>
+          <div class="choices">
+            <label><input type="radio" name="mode" value="strip"><span>Checklist strip<small>The whole transaction as a tick list, printed on a strip for the side of the file.</small></span></label>
+            <label><input type="radio" name="mode" value="note"><span>Working note, then a completion strip<small>A full A4 note each time you work on the file. From exchange, a strip with exchange to completion on the front and post-completion on the back.</small></span></label>
+          </div>
         </fieldset>
 
-        <p class="f-private">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          <span id="cl-save-msg">Saved only in this browser, on this device. Nothing is sent anywhere.</span>
-        </p>
-        <button type="button" class="cl-clear" id="cl-clear">Clear all saved data</button>
+        <fieldset class="step" data-label="Key dates" data-empty="None entered yet" data-finish="Open the file">
+          <legend>Which dates do you know so far?</legend>
+          <p class="step__hint">Leave any you don't know yet. You can add them later.</p>
+          <div id="cl-dates" class="cl-dates"></div>
+        </fieldset>
       </form>
-
-      <section class="fee__out" aria-labelledby="cl-title">
-        <div class="fee__out-head">
-          <h2 id="cl-title">Untitled file</h2>
-          <div class="cl-btns">
-            <button type="button" class="f-btn" id="cl-csv">Export to CSV</button>
-            <button type="button" class="f-btn" id="cl-print">Print or save as PDF</button>
-          </div>
-        </div>
-        <p id="cl-summary" class="fee__summary"></p>
-        <div class="cl-progress" aria-hidden="true"><span id="cl-bar"></span></div>
-        <p id="cl-count" class="cl-count" aria-live="polite"></p>
-
-        <div id="cl-keydates"></div>
-        <div id="cl-stages"></div>
-
-        <section class="cl-card cl-other" aria-labelledby="cl-other-h">
-          <h3 id="cl-other-h">Other issues to be aware of</h3>
-          <textarea id="cl-other" rows="4" placeholder="Anything that does not fit an item above: chain problems, undertakings given, client availability."></textarea>
-          <div class="cl-print-text" id="cl-other-print"></div>
-        </section>
-      </section>
+      <p class="f-private" id="cl-save-msg">Saved only in this browser, on this device. Nothing is sent anywhere.</p>
     </div>
+
+    <section class="flow-out cl-view" id="cl-view" aria-labelledby="cl-title">
+      <div class="fee__out-head">
+        <h2 id="cl-title">Untitled file</h2>
+      </div>
+      <p id="cl-summary" class="fee__summary"></p>
+      <p id="cl-count" class="cl-count" aria-live="polite"></p>
+
+      <div class="cl-print">
+        <div class="cl-print__row">
+          <button type="button" class="step__next" id="cl-print-strip">Print the strip</button>
+          <button type="button" class="step__next" id="cl-print-note">Print a working note</button>
+          <button type="button" class="linkbtn" id="cl-csv">Export to CSV</button>
+        </div>
+        <p class="cl-print__hint" id="cl-print-hint"></p>
+        <label class="cl-pair" id="cl-pair-row" hidden>
+          <span>Put the linked file on the same sheet</span>
+          <select id="cl-pair"></select>
+        </label>
+      </div>
+
+      <section class="cl-wn" id="cl-wn" aria-labelledby="cl-wn-h" hidden>
+        <h3 id="cl-wn-h">Working note</h3>
+        <p>Print a note each time you work on the file and put it on top of the correspondence. Anything above the last note has come in since.</p>
+        <div id="cl-next"></div>
+        <label class="f-field">
+          <span class="f-label">File notes for this note</span>
+          <textarea id="cl-session" rows="4" placeholder="What you did today, calls made, arrangements for completion."></textarea>
+        </label>
+        <div id="cl-history"></div>
+      </section>
+
+      <div id="cl-keydates"></div>
+      <div id="cl-stages"></div>
+
+      <section class="cl-other" aria-labelledby="cl-other-h">
+        <h3 id="cl-other-h">Other issues to be aware of</h3>
+        <textarea id="cl-other" rows="4" placeholder="Anything that does not fit an item above: chain problems, undertakings given, client availability."></textarea>
+      </section>
+
+      <button type="button" class="cl-clear" id="cl-clear">Clear all saved data from this browser</button>
+    </section>
 
     <section class="fee__notes" aria-labelledby="notes-h">
       <h2 id="notes-h">How it works</h2>
@@ -150,18 +167,18 @@
           <p>Working days leave out weekends and bank holidays in England and Wales, taken from <a class="text-link" href="https://www.gov.uk/bank-holidays" target="_blank" rel="noopener">gov.uk</a> for 2025 to 2027. Check any deadline against the official result itself.</p>
         </div>
         <div>
-          <h3 class="page-h3">Guide dates</h3>
-          <p>Some dates are rules of thumb rather than fixed rules. The certificate of title is shown five working days before completion, but each lender sets its own notice period. Notice to a landlord is shown one month after completion, which is common, but the lease decides.</p>
-          <p>For a statutory lease extension the tribunal window runs from two to six months after the counter-notice date. The Leasehold and Freehold Reform Act 2024 changes parts of this process as it comes into force.</p>
+          <h3 class="page-h3">On paper</h3>
+          <p>The strip prints on A4, two strips side by side, with a cut line down the middle. Print double-sided, flipping on the long edge, and each strip's back lines up with its own front. For a linked sale and purchase, one strip is the sale and the other the purchase.</p>
+          <p>The working note lists what is on file, what to do next with anything still outstanding before it can be done, and your notes. Each step knows what has to happen first, for example exchange needs the signed contract, the deposit and an agreed completion date.</p>
         </div>
         <div>
           <h3 class="page-h3">Your data</h3>
-          <p>Ticks, notes and dates are kept in your browser's local storage, so they are still there when you come back on the same device. Nothing is uploaded, and there are no accounts or tracking. Clearing your browser data, or the button on this page, removes everything.</p>
-          <p>The CSV export opens in Excel or any spreadsheet program, if you want a copy for the file.</p>
+          <p>Ticks, notes, dates and past working notes are kept in your browser's local storage, so they are still there when you come back on the same device. Nothing is uploaded, and there are no accounts or tracking. Clearing your browser data, or the button on this page, removes everything.</p>
         </div>
       </div>
     </section>
   </main>
+  <div id="cl-printout" class="cl-printout" aria-hidden="true"></div>
 
   <footer class="site-footer">
     <div class="wrap footer__inner">
@@ -177,19 +194,11 @@
     </div>
   </footer>
 
-  <div class="bg-controls" role="group" aria-label="Background photos">
-    <button class="bg-controls__btn" id="bg-pause" aria-label="Pause background photos" aria-pressed="false">
-      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
-    </button>
-    <button class="bg-controls__btn" id="bg-next" aria-label="Next background photo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
   <script src="checklist-data.js" defer></script>
+  <script src="steps.js" defer></script>
   <script src="checklist.js" defer></script>
 </body>
 </html>

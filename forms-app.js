@@ -330,8 +330,9 @@
       '<aside class="rail" aria-label="Sections"><div class="rail__head"><span class="card__code">' + F.code + '</span><span>' + esc(F.title) + '</span></div><ol class="rail__list" id="rail"></ol>' +
       '<button type="button" class="linkbtn" data-act="home"><span class="ico">' + ICON.back + "</span> All forms</button></aside>" +
       '<div class="wizard__main"><div class="topbar"><button type="button" class="linkbtn topbar__home" data-act="home"><span class="ico">' + ICON.back + '</span> All forms</button><div class="topbar__mid"><div class="topbar__text" id="pos-text"></div><div class="bar bar--thin" aria-hidden="true"><i id="pos-bar"></i></div></div>' +
-      '<button type="button" class="btn btn--ghost btn--small topbar__sec" data-act="toggle-rail" aria-expanded="false" aria-controls="rail-m">Sections</button></div>' +
+      '<button type="button" class="btn btn--ghost btn--small topbar__sec" data-act="toggle-rail" aria-expanded="false" aria-controls="rail-m">Jump to section</button></div>' +
       '<ol class="rail__list rail__list--m" id="rail-m" hidden></ol>' +
+      '<ul class="folded" id="folded" aria-label="Answered in this section"></ul>' +
       '<div id="card" class="stepcard" aria-live="polite"></div></div></div>';
     renderStep(true);
   }
@@ -352,7 +353,19 @@
       '<button type="button" class="btn ' + (info.attention ? "btn--ghost" : "btn--gold") + '" data-act="next" id="next-btn">' + nextLabel(info, isLast) + (info.attention ? "" : " " + ICON.arrow) + "</button></div>" +
       (info.attention ? '<p class="skip-note">You can skip this for now and come back later. It will be flagged on the review page.</p>' : '<p class="skip-note" id="skip-note"></p>');
     updateChrome();
+    renderFolded();
     if (focus) { var h = $("#view-title"); if (h) h.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: "auto" }); }
+  }
+  /* Earlier questions in this section, folded to one line each. */
+  function renderFolded() {
+    var box = $("#folded"); if (!box) return;
+    var id = state.formId, s = currentStep(), ix = stepIndex();
+    var prev = ix.act.slice(0, ix.i).filter(function (x) { return x.sec === s.sec; });
+    box.innerHTML = prev.map(function (x) {
+      var val = summarise(id, x).map(function (r) { return r.missing ? "Not answered yet" : r.value; }).filter(function (v, i, arr) { return v && arr.indexOf(v) === i; }).join(" · ") || "Not answered yet";
+      return '<li><span class="folded__q">' + esc(x.title) + '</span><span class="folded__a">' + esc(val.length > 140 ? val.slice(0, 137) + "…" : val) + '</span><button type="button" class="linkbtn" data-act="goto" data-step="' + x.id + '">Change</button></li>';
+    }).join("");
+    box.hidden = !prev.length;
   }
   function nextLabel(info, isLast) { return info.attention ? "Skip for now" : (isLast ? "Review answers" : "Next"); }
 

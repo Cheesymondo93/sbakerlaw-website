@@ -11,13 +11,15 @@
   var KEY = "sbl-checklist-v1";
   var form = document.getElementById("cl-form");
   var fileSel = document.getElementById("cl-file");
-  var typeSel = document.getElementById("cl-type");
+  var typesBox = document.getElementById("cl-types");
   var qBox = document.getElementById("cl-q");
   var dBox = document.getElementById("cl-dates");
   var stagesBox = document.getElementById("cl-stages");
   var keyBox = document.getElementById("cl-keydates");
   var otherEl = document.getElementById("cl-other");
-  var otherPrint = document.getElementById("cl-other-print");
+  var view = document.getElementById("cl-view");
+  var printout = document.getElementById("cl-printout");
+  var sessionEl = document.getElementById("cl-session");
   var saveMsg = document.getElementById("cl-save-msg");
   var toastEl = document.getElementById("toast"), toastTimer;
 
@@ -103,7 +105,7 @@
   }
   function newFile() {
     var id = "f" + Date.now().toString(36);
-    store.files[id] = { id: id, ref: "", prop: "", type: "purchase", ans: {}, dates: {}, items: {}, other: "", created: new Date().toISOString() };
+    store.files[id] = { id: id, ref: "", prop: "", type: "purchase", mode: "strip", ans: {}, dates: {}, items: {}, other: "", notes: [], created: new Date().toISOString() };
     store.current = id;
     return store.files[id];
   }
@@ -196,9 +198,76 @@
     return { dates: out, warn: warn };
   }
 
+  /* ---------- the visible list for a file ---------- */
+  function build(f, a) {
+    var out = [], t = D.types[f.type];
+    t.stages.forEach(function (s) {
+      var items = s.items.filter(function (it) { return test(it.if, a); }).map(function (it) {
+        return { id: f.type + "." + hash(it.t), item: it, stage: s };
+      });
+      if (items.length) out.push({ stage: s, items: items });
+    });
+    return out;
+  }
+  function st(f, x) { return f.items[x.id] || {}; }
+  function clear(f, x) { var s = st(f, x); return !!(s.d || s.na); }
+
+  /* Short wording for the narrow strip: the main clause only. */
+  function short(t) {
+    var s = t.split("; ")[0].replace(/ \([^)]*\)/g, "");
+    s = s.replace(/, such as .*$/, "").replace(/, for example .*$/, "");
+    if (s.length > 64 && s.indexOf(": ") > 0) s = s.slice(0, s.indexOf(": "));
+    return s;
+  }
+  function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+
+  /* ---------- what leads to what ---------- */
+  function keyed(list) {
+    var m = {};
+    list.forEach(function (g) { g.items.forEach(function (x) { if (x.item.k) m[x.item.k] = x; }); });
+    return m;
+  }
+  function unmet(f, x, keys) {
+    return (x.item.w || []).map(function (k) { return keys[k]; }).filter(function (y) { return y && !clear(f, y); });
+  }
+  function isReceipt(t) { return /\b(received|returned|chased)\b/i.test(t) && !/\b(called|confirmed with)\b/i.test(t); }
+
+  function nextSteps(f, list) {
+    var keys = keyed(list), open = [], seen = {};
+    var cur = -1;
+    list.forEach(function (g, i) { if (cur < 0 && g.items.some(function (x) { return !clear(f, x); })) cur = i; });
+    if (cur < 0) return { done: true, milestone: null, now: [], waiting: [], blocked: [] };
+    function consider(x) {
+      if (seen[x.id] || clear(f, x)) return;
+      seen[x.id] = 1; open.push(x);
+    }
+    list[cur].items.forEach(consider);
+    /* later items whose own prerequisites are all in */
+    list.slice(cur + 1, cur + 3).forEach(function (g) {
+      g.items.forEach(function (x) { if (x.item.w && !unmet(f, x, keys).length) consider(x); });
+    });
+    var res = { done: false, now: [], waiting: [], blocked: [], milestone: null };
+    ["exchange", "sent", "funds", "ap1"].some(function (k) {
+      var m = keys[k];
+      if (!m || clear(f, m)) return false;
+      res.milestone = { x: m, on: unmet(f, m, keys) };
+      return true;
+    });
+    open.forEach(function (x) {
+      if (res.milestone && x === res.milestone.x) return;
+      var u = unmet(f, x, keys);
+      if (u.length) res.blocked.push({ x: x, on: u });
+      else if (isReceipt(x.item.t)) res.waiting.push(x);
+      else res.now.push(x);
+    });
+    return res;
+  }
+
   /* ---------- form rendering ---------- */
   function fillTypes() {
-    typeSel.innerHTML = D.order.map(function (k) { return '<option value="' + k + '">' + esc(D.types[k].label) + "</option>"; }).join("");
+    typesBox.innerHTML = D.order.map(function (k) {
+      return '<label><input type="radio" name="type" value="' + k + '"><span>' + esc(D.types[k].label) + "</span></label>";
+    }).join("");
   }
   function fillFiles() {
     var ids = Object.keys(store.files).sort(function (x, y) { return (store.files[y].updated || "").localeCompare(store.files[x].updated || ""); });
@@ -231,7 +300,7 @@
   }
 
   /* ---------- checklist rendering ---------- */
-  var visible = []; /* [{stage, items:[{id, item}]}] for counts and export */
+  var visible = [];
 
   function chip(key, dl) {
     var x = dl.dates[key];
@@ -242,26 +311,20 @@
   }
 
   function renderStages(f, a, dl) {
-    visible = [];
-    var t = D.types[f.type], h = "";
-    t.stages.forEach(function (s, si) {
-      var items = s.items.filter(function (it) { return test(it.if, a); }).map(function (it) {
-        return { id: f.type + "." + hash(it.t), item: it };
-      });
-      if (!items.length) return;
-      visible.push({ stage: s, items: items });
-      h += '<section class="cl-card cl-stage" data-stage="' + si + '"><div class="cl-stage__head"><h3><span class="cl-num">' + String(visible.length).padStart(2, "0") + "</span>" + esc(s.title) + '</h3><span class="cl-stage__count"></span></div><ul class="cl-list">';
-      items.forEach(function (x) {
-        var st = f.items[x.id] || {}, it = x.item;
-        h += '<li class="cl-item' + (st.d ? " is-done" : "") + (st.na ? " is-na" : "") + '" data-id="' + x.id + '">' +
-          '<label class="cl-tick"><input type="checkbox"' + (st.d ? " checked" : "") + (st.na ? " disabled" : "") + '><span class="cl-box" aria-hidden="true"></span>' +
+    visible = build(f, a);
+    var h = "";
+    visible.forEach(function (g, si) {
+      h += '<section class="cl-stage"><div class="cl-stage__head"><h3>' + esc(g.stage.title) + '</h3><span class="cl-stage__count"></span></div><ul class="cl-list">';
+      g.items.forEach(function (x) {
+        var s = st(f, x), it = x.item;
+        h += '<li class="cl-item' + (s.d ? " is-done" : "") + (s.na ? " is-na" : "") + '" data-id="' + x.id + '">' +
+          '<label class="cl-tick"><input type="checkbox"' + (s.d ? " checked" : "") + (s.na ? " disabled" : "") + '><span class="cl-box" aria-hidden="true"></span>' +
           '<span class="cl-text">' + esc(it.t) + (it.h ? '<span class="cl-hint">' + esc(it.h) + "</span>" : "") + "</span></label>" +
           '<div class="cl-side">' + (it.d ? chip(it.d, dl) : "") +
-          '<span class="cl-when">' + (st.d ? "Done " + esc(fmtShort(st.d)) : st.na ? "Not needed" : "") + "</span>" +
-          '<button type="button" class="cl-act" data-act="note" aria-expanded="' + (st.n ? "true" : "false") + '">Note</button>' +
-          '<button type="button" class="cl-act" data-act="na" aria-pressed="' + (st.na ? "true" : "false") + '">N/A</button></div>' +
-          '<div class="cl-note"' + (st.n ? "" : " hidden") + '><textarea rows="2" aria-label="Note for this item">' + esc(st.n || "") + "</textarea></div>" +
-          '<div class="cl-print-text">' + esc(st.n || "") + "</div></li>";
+          '<span class="cl-when">' + (s.d ? "Done " + esc(fmtShort(s.d)) : s.na ? "Not needed" : "") + "</span>" +
+          '<button type="button" class="cl-act" data-act="note" aria-expanded="' + (s.n ? "true" : "false") + '">Note</button>' +
+          '<button type="button" class="cl-act" data-act="na" aria-pressed="' + (s.na ? "true" : "false") + '">Not needed</button></div>' +
+          '<div class="cl-note"' + (s.n ? "" : " hidden") + '><textarea rows="2" aria-label="Note for this item">' + esc(s.n || "") + "</textarea></div></li>";
       });
       h += "</ul></section>";
     });
@@ -269,20 +332,22 @@
     counts(f);
   }
 
-  function renderKeyDates(dl) {
-    var order = ["instruction", "s42", "counterMin", "counter", "tribunal", "searches", "offer", "exchange", "cotDue", "completion", "k16Expiry", "os1Expiry", "sdltDue", "noticeDue", "firstReg"];
-    var keys = order.filter(function (k) { return dl.dates[k]; }).sort(function (x, y) {
-      return (dl.dates[x].date - dl.dates[y].date) || (order.indexOf(x) - order.indexOf(y));
+  var KEY_ORDER = ["instruction", "s42", "counterMin", "counter", "tribunal", "searches", "offer", "exchange", "cotDue", "completion", "k16Expiry", "os1Expiry", "sdltDue", "noticeDue", "firstReg"];
+  function sortedKeys(dl) {
+    return KEY_ORDER.filter(function (k) { return dl.dates[k]; }).sort(function (x, y) {
+      return (dl.dates[x].date - dl.dates[y].date) || (KEY_ORDER.indexOf(x) - KEY_ORDER.indexOf(y));
     });
-    var rows = keys.map(function (k) {
+  }
+  function renderKeyDates(dl) {
+    var rows = sortedKeys(dl).map(function (k) {
       var x = dl.dates[k];
       var when = x.end ? fmt(x.date) + " to " + fmt(x.end) : fmt(x.date);
       var rel = x.end ? (today() > x.end ? "closed" : today() >= x.date ? "open now" : "opens " + relative(x.date)) : relative(x.date);
       var past = x.end ? today() > x.end : x.date < today();
       return '<tr><th scope="row">' + esc(x.label) + (x.note ? '<span class="q-note">' + esc(x.note) + "</span>" : "") + "</th><td>" + esc(when) + '<span class="cl-rel' + (past ? " is-past" : "") + '">' + esc(rel) + "</span></td></tr>";
     });
-    var h = '<section class="cl-card cl-key" aria-labelledby="cl-key-h"><h3 id="cl-key-h">Key dates</h3>';
-    if (!rows.length) h += '<p class="cl-empty">Enter dates in the form to see deadlines worked out here.</p>';
+    var h = '<section class="cl-key" aria-labelledby="cl-key-h"><h3 id="cl-key-h">Key dates</h3>';
+    if (!rows.length) h += '<p class="cl-empty">No dates entered yet. Use Change on "Key dates" above to add them.</p>';
     else h += '<table class="q-table cl-key__table"><tbody>' + rows.join("") + "</tbody></table>";
     dl.warn.forEach(function (w) { h += '<p class="q-flag">' + esc(w) + "</p>"; });
     keyBox.innerHTML = h + "</section>";
@@ -290,42 +355,105 @@
 
   function counts(f) {
     var done = 0, total = 0;
-    visible.forEach(function (v, i) {
+    visible.forEach(function (g, i) {
       var sd = 0, sn = 0;
-      v.items.forEach(function (x) {
-        var st = f.items[x.id] || {};
-        if (st.na) return;
-        sn++; if (st.d) sd++;
+      g.items.forEach(function (x) {
+        var s = st(f, x);
+        if (s.na) return;
+        sn++; if (s.d) sd++;
       });
       done += sd; total += sn;
       var el = stagesBox.querySelectorAll(".cl-stage__count")[i];
       if (el) { el.textContent = sd + " of " + sn; el.classList.toggle("is-complete", sn > 0 && sd === sn); }
     });
     document.getElementById("cl-count").textContent = done + " of " + total + " items done" + (total && done === total ? ". File complete." : ".");
-    document.getElementById("cl-bar").style.width = total ? (done / total * 100) + "%" : "0";
   }
 
   function summary(f, a) {
     var t = D.types[f.type], bits = [];
     t.questions.forEach(function (q) {
       if (q.opts) { q.opts.forEach(function (o) { if (a[q.k] === o[0]) bits.push(o[1].toLowerCase() + " route"); }); }
-      else if (a[q.k]) bits.push(q.t.charAt(0).toLowerCase() + q.t.slice(1));
+      else if (a[q.k]) bits.push(lc(q.t));
     });
     var rest = bits.length ? bits.join("; ") + "." : "no extra factors selected.";
     return t.label + (f.prop ? ", " + f.prop : "") + ". " + rest.charAt(0).toUpperCase() + rest.slice(1);
   }
 
+  /* ---------- working note panel ---------- */
+  function exchanged(f, list) {
+    var keys = keyed(list);
+    return keys.exchange ? clear(f, keys.exchange) : !!f.dates.exchange && parse(f.dates.exchange) <= today();
+  }
+  function line(x) { return esc(short(x.item.s || x.item.t)); }
+
+  function nextHtml(f, list) {
+    var n = nextSteps(f, list), h = "";
+    if (n.done) return '<p>Every item is done or marked not needed.</p>';
+    if (n.milestone) {
+      var m = n.milestone;
+      h += '<p class="wn-mile">Next milestone: <strong>' + line(m.x) + "</strong>" + (m.on.length ? ". Outstanding first: " + m.on.map(function (y) { return lc(short(y.item.s || y.item.t)); }).join("; ") + "." : ". Nothing outstanding, so it can be done now.") + "</p>";
+    }
+    if (n.now.length) h += '<h4>Do next</h4><ul class="wn-list">' + n.now.map(function (x) { return "<li>" + line(x) + "</li>"; }).join("") + "</ul>";
+    if (n.waiting.length) h += '<h4>Waiting for, or to chase</h4><ul class="wn-list">' + n.waiting.map(function (x) { return "<li>" + line(x) + "</li>"; }).join("") + "</ul>";
+    if (n.blocked.length) h += '<h4>Cannot be done yet</h4><ul class="wn-list">' + n.blocked.map(function (b) {
+      return "<li>" + line(b.x) + '<span class="wn-on">Needs: ' + b.on.map(function (y) { return lc(short(y.item.s || y.item.t)); }).join("; ") + "</span></li>";
+    }).join("") + "</ul>";
+    return h;
+  }
+  function renderNotePanel(f, list) {
+    var panel = document.getElementById("cl-wn");
+    panel.hidden = f.mode !== "note";
+    if (panel.hidden) return;
+    document.getElementById("cl-next").innerHTML = '<div class="wn-next">' + nextHtml(f, list) + "</div>";
+    var notes = f.notes || [];
+    document.getElementById("cl-history").innerHTML = notes.length ? '<h4>Notes printed for this file</h4><ul class="wn-hist">' + notes.slice().reverse().map(function (n, i) {
+      var d = new Date(n.at);
+      return '<li><span>' + esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })) +
+        "</span><span>" + esc((n.text || "No file notes").slice(0, 70)) + '</span><button type="button" class="linkbtn" data-reprint="' + (notes.length - 1 - i) + '">Reprint</button></li>';
+    }).join("") + "</ul>" : "";
+  }
+
+  function renderPrintBar(f, list) {
+    var a = answers(f), hint = document.getElementById("cl-print-hint");
+    var stripBtn = document.getElementById("cl-print-strip"), noteBtn = document.getElementById("cl-print-note");
+    noteBtn.hidden = f.mode !== "note";
+    if (f.mode === "note") {
+      var ex = exchanged(f, list);
+      stripBtn.textContent = "Print the completion strip";
+      hint.textContent = ex ? "Exchange has happened, so the completion strip can go on the file: exchange to completion on the front, post-completion on the back."
+        : "The completion strip is for after exchange. Until then, print a working note each time you work on the file.";
+    } else {
+      stripBtn.textContent = "Print the strip";
+      hint.textContent = "Prints on A4 as two strips with a cut line. Print double-sided, flipping on the long edge.";
+    }
+    /* linked sale and purchase on one sheet */
+    var row = document.getElementById("cl-pair-row"), sel = document.getElementById("cl-pair");
+    var want = (f.type === "purchase" || f.type === "sale") && a.linked ? (f.type === "purchase" ? "sale" : "purchase") : null;
+    row.hidden = !want;
+    if (want) {
+      var opts = Object.keys(store.files).filter(function (id) { return store.files[id].type === want; });
+      sel.innerHTML = '<option value="">Not on this sheet</option>' + opts.map(function (id) {
+        var o = store.files[id];
+        return '<option value="' + id + '"' + (f.pair === id ? " selected" : "") + ">" + esc((o.ref || "Untitled file") + " · " + D.types[o.type].label) + "</option>";
+      }).join("");
+      if (!opts.length) sel.innerHTML = '<option value="">No ' + want + " file saved yet</option>";
+    }
+  }
+
+  var stepper = null;
   function render() {
     var f = file(), a = answers(f), dl = deadlines(f, a);
     fillFiles();
     form.elements.ref.value = f.ref || "";
     form.elements.prop.value = f.prop || "";
-    typeSel.value = f.type;
+    form.querySelectorAll("input[name=type]").forEach(function (r) { r.checked = r.value === f.type; });
+    form.querySelectorAll("input[name=mode]").forEach(function (r) { r.checked = r.value === (f.mode || "strip"); });
     renderQuestions(f, a);
     renderDateInputs(f, a);
     refreshOutput(f, a, dl);
     otherEl.value = f.other || "";
-    otherPrint.textContent = f.other || "";
+    sessionEl.value = f.draft || "";
+    if (stepper) { if (f.ready) stepper.finish(); else stepper.restart(); }
   }
   function refreshOutput(f, a, dl) {
     a = a || answers(f); dl = dl || deadlines(f, a);
@@ -333,9 +461,11 @@
     document.getElementById("cl-summary").textContent = summary(f, a);
     renderKeyDates(dl);
     renderStages(f, a, dl);
+    renderNotePanel(f, visible);
+    renderPrintBar(f, visible);
   }
 
-  /* ---------- events: form ---------- */
+  /* ---------- events: set-up questions ---------- */
   form.addEventListener("submit", function (e) { e.preventDefault(); });
   form.addEventListener("input", function (e) {
     var f = file(), el = e.target;
@@ -348,9 +478,14 @@
   });
   form.addEventListener("change", function (e) {
     var f = file(), el = e.target;
-    if (el === fileSel) { store.current = el.value; save(); render(); return; }
     if (el.name === "ref" || el.name === "prop") { fillFiles(); return; }
-    if (el === typeSel) { f.type = el.value; save(); render(); return; }
+    if (el.name === "type") {
+      f.type = el.value; save();
+      var a0 = answers(f);
+      renderQuestions(f, a0); renderDateInputs(f, a0); refreshOutput(f, a0); fillFiles();
+      return;
+    }
+    if (el.name === "mode") { f.mode = el.value; save(); refreshOutput(f); return; }
     if (el.hasAttribute("data-q")) {
       f.ans[f.type + "." + el.getAttribute("data-q")] = el.type === "radio" ? el.value : el.checked;
       save();
@@ -367,6 +502,8 @@
     }
   });
 
+  /* ---------- events: files ---------- */
+  fileSel.addEventListener("change", function () { store.current = fileSel.value; save(); render(); });
   document.getElementById("cl-new").addEventListener("click", function () {
     newFile(); save(); render();
     form.elements.ref.focus();
@@ -388,6 +525,10 @@
     newFile(); render();
     saveMsg.textContent = "All saved data cleared from this browser.";
     toast("All saved data cleared");
+    window.scrollTo(0, 0);
+  });
+  document.getElementById("cl-pair").addEventListener("change", function (e) {
+    var f = file(); f.pair = e.target.value || null; save();
   });
 
   /* ---------- events: checklist ---------- */
@@ -396,21 +537,25 @@
     return f.items[id] || (f.items[id] = {});
   }
   function tidy(li) {
-    var f = file(), id = li.getAttribute("data-id"), st = f.items[id];
-    if (st && !st.d && !st.na && !st.n) delete f.items[id];
+    var f = file(), id = li.getAttribute("data-id"), s = f.items[id];
+    if (s && !s.d && !s.na && !s.n) delete f.items[id];
   }
-  function paintItem(li, st) {
-    li.classList.toggle("is-done", !!st.d);
-    li.classList.toggle("is-na", !!st.na);
-    li.querySelector(".cl-when").textContent = st.d ? "Done " + fmtShort(st.d) : st.na ? "Not needed" : "";
-    li.querySelector("input[type=checkbox]").disabled = !!st.na;
-    li.querySelector("[data-act=na]").setAttribute("aria-pressed", st.na ? "true" : "false");
+  function paintItem(li, s) {
+    li.classList.toggle("is-done", !!s.d);
+    li.classList.toggle("is-na", !!s.na);
+    li.querySelector(".cl-when").textContent = s.d ? "Done " + fmtShort(s.d) : s.na ? "Not needed" : "";
+    li.querySelector("input[type=checkbox]").disabled = !!s.na;
+    li.querySelector("[data-act=na]").setAttribute("aria-pressed", s.na ? "true" : "false");
+  }
+  function afterTick() {
+    var f = file();
+    save(); counts(f); renderNotePanel(f, visible); renderPrintBar(f, visible);
   }
   stagesBox.addEventListener("change", function (e) {
     if (e.target.type !== "checkbox") return;
-    var li = e.target.closest(".cl-item"), st = itemState(li);
-    if (e.target.checked) st.d = iso(today()); else delete st.d;
-    paintItem(li, st); tidy(li); save(); counts(file());
+    var li = e.target.closest(".cl-item"), s = itemState(li);
+    if (e.target.checked) s.d = iso(today()); else delete s.d;
+    paintItem(li, s); tidy(li); afterTick();
   });
   stagesBox.addEventListener("click", function (e) {
     var b = e.target.closest(".cl-act");
@@ -423,27 +568,223 @@
       if (open) box.querySelector("textarea").focus();
       return;
     }
-    var st = itemState(li);
-    if (st.na) delete st.na; else { st.na = true; delete st.d; li.querySelector("input[type=checkbox]").checked = false; }
-    paintItem(li, st); tidy(li); save(); counts(file());
+    var s = itemState(li);
+    if (s.na) delete s.na; else { s.na = true; delete s.d; li.querySelector("input[type=checkbox]").checked = false; }
+    paintItem(li, s); tidy(li); afterTick();
   });
   stagesBox.addEventListener("input", function (e) {
     if (e.target.tagName !== "TEXTAREA") return;
-    var li = e.target.closest(".cl-item"), st = itemState(li);
-    st.n = e.target.value;
-    if (!st.n) delete st.n;
-    li.querySelector(".cl-print-text").textContent = e.target.value;
+    var li = e.target.closest(".cl-item"), s = itemState(li);
+    s.n = e.target.value;
+    if (!s.n) delete s.n;
     tidy(li); save();
   });
-  otherEl.addEventListener("input", function () {
-    file().other = otherEl.value;
-    otherPrint.textContent = otherEl.value;
+  otherEl.addEventListener("input", function () { file().other = otherEl.value; save(); });
+  sessionEl.addEventListener("input", function () { file().draft = sessionEl.value; save(); });
+
+  /* =========================================================
+     Printing. Everything is built in the page and printed by
+     the browser; nothing is uploaded.
+     ========================================================= */
+  function ddmm(isoStr) { var d = parse(isoStr); return d ? String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + String(d.getUTCFullYear()).slice(2) : ""; }
+  function dateOrBlank(dl, k) { return dl.dates[k] ? ddmm(iso(dl.dates[k].date)) : ""; }
+
+  function stripHead(f, dl, side, phase) {
+    var t = D.types[f.type];
+    var h = '<div class="sh"><div class="sh__ref">' + esc(f.ref || "File ref") + '</div><div class="sh__prop">' + esc(f.prop || "") + "</div>" +
+      '<div class="sh__type">' + esc(t.label) + (side === "back" ? " · reverse" : "") + "</div>";
+    var fields = phase === "pre"
+      ? [["Instructed", "instruction"], ["Exchange", "exchange"], ["Completion", "completion"]]
+      : phase === "ex"
+        ? [["Exchanged", "exchange"], ["Completion", "completion"], ["OS1 ends", "os1Expiry"], ["K16 ends", "k16Expiry"]]
+        : [["Completed", "completion"], ["SDLT due", "sdltDue"], ["OS1 ends", "os1Expiry"]];
+    if (phase === "ex" && f.type !== "purchase") fields = fields.filter(function (x) { return x[1] !== "os1Expiry" && x[1] !== "k16Expiry" || dl.dates[x[1]]; });
+    if (phase === "post" && f.type === "sale") fields = [["Completed", "completion"]];
+    h += '<dl class="sh__dates">' + fields.map(function (x) {
+      return "<div><dt>" + x[0] + "</dt><dd>" + (dateOrBlank(dl, x[1]) || "&nbsp;") + "</dd></div>";
+    }).join("") + "</dl></div>";
+    return h;
+  }
+  function itemRow(f, x) {
+    var s = st(f, x);
+    return '<div class="si"><span class="si__box">' + (s.d ? "&#10003;" : "") + '</span><span class="si__t">' + esc(short(x.item.s || x.item.t)) + '</span><span class="si__d">' + (s.d ? ddmm(s.d) : "") + "</span></div>";
+  }
+
+  /* Blocks for one file: { html, phase, head } in print order. */
+  function blocksFor(f, phases) {
+    var a = answers(f), dl = deadlines(f, a), list = build(f, a), out = [];
+    phases.forEach(function (ph, pi) {
+      var first = true;
+      list.forEach(function (g) {
+        if ((g.stage.p || "pre") !== ph) return;
+        var items = g.items.filter(function (x) { return !st(f, x).na; });
+        if (!items.length) return;
+        items.forEach(function (x, i) {
+          out.push({ html: (i === 0 ? '<h5 class="sg">' + esc(g.stage.title) + "</h5>" : "") + itemRow(f, x), phase: ph, brk: first && pi > 0 });
+          first = false;
+        });
+      });
+      if (ph === "ex" && (f.type === "purchase" || f.type === "sale")) {
+        out.push({ html: '<div class="sx">Notice to complete served <span></span> expires <span></span></div>', phase: ph });
+      }
+      if (ph === "post" && D.types[f.type].keep) {
+        out.push({ html: '<div class="sx">Keep file until <span></span> (' + D.types[f.type].keep + " years)</div>", phase: ph });
+      }
+    });
+    return { blocks: out, dl: dl };
+  }
+
+  function emptyPanel(el, f, dl, side, phase) {
+    el.innerHTML = (f ? stripHead(f, dl, side, phase) : "") + '<div class="sb"></div><div class="sl"><h5 class="sg">' + (f ? "Notes" : "File notes") + "</h5>" + new Array(60).join('<i></i>') + "</div>";
+    return el.querySelector(".sb");
+  }
+  function overflows(el) { return el.scrollHeight > el.clientHeight + 1; }
+
+  /* Pour blocks into the given panels in order; false if they do not fit. */
+  function pour(job, panels) {
+    var pi = 0, body = null, phaseOf = {};
+    function openPanel(i, ph) {
+      var side = job.sides[i];
+      body = emptyPanel(panels[i], job.f, job.dl, side, ph);
+      phaseOf[i] = ph;
+    }
+    if (!job.blocks.length) { openPanel(0, job.firstPhase); return true; }
+    openPanel(0, job.blocks[0].phase);
+    var count = 0;
+    for (var b = 0; b < job.blocks.length; b++) {
+      var blk = job.blocks[b];
+      if (blk.brk && count > 0) {
+        if (++pi >= panels.length) return false;
+        openPanel(pi, blk.phase); count = 0;
+      }
+      var wrap = document.createElement("div");
+      wrap.className = "sbk";
+      wrap.innerHTML = blk.html;
+      body.appendChild(wrap);
+      if (overflows(panels[pi])) {
+        body.removeChild(wrap);
+        if (++pi >= panels.length) return false;
+        openPanel(pi, blk.phase); count = 0;
+        body.appendChild(wrap);
+        if (overflows(panels[pi])) return false;
+      }
+      count++;
+    }
+    for (var r = pi + 1; r < panels.length; r++) emptyPanel(panels[r], job.f, job.dl, job.sides[r], phaseOf[pi]);
+    return true;
+  }
+
+  function sheetHtml() {
+    return '<div class="sheet"><div class="strip" data-slot="0"></div><div class="strip strip--cut" data-slot="1"></div></div>' +
+      '<div class="sheet"><div class="strip" data-slot="3"></div><div class="strip strip--cut" data-slot="2"></div></div>';
+  }
+
+  function buildStrip() {
+    var f = file();
+    var phases = f.mode === "note" ? ["ex", "post"] : ["pre", "ex", "post"];
+    var files = [f];
+    var pair = f.pair && store.files[f.pair];
+    if (pair && answers(f).linked) {
+      /* sale on the left, purchase on the right */
+      files = f.type === "sale" ? [f, pair] : [pair, f];
+    }
+    printout.className = "cl-printout is-strip";
+    printout.innerHTML = sheetHtml();
+    var slot = function (n) { return printout.querySelector('[data-slot="' + n + '"]'); };
+    var jobs = files.map(function (ff) {
+      var r = blocksFor(ff, phases);
+      return { f: ff, blocks: r.blocks, dl: r.dl, firstPhase: phases[0] };
+    });
+    var sizes = [8.5, 8, 7.5, 7, 6.5, 6];
+    function tryFit(job, nums, sides) {
+      job.sides = sides;
+      var panels = nums.map(slot);
+      for (var i = 0; i < sizes.length; i++) {
+        panels.forEach(function (p) { p.style.fontSize = sizes[i] + "pt"; });
+        if (pour(job, panels)) return true;
+      }
+      return false;
+    }
+    if (jobs.length === 2) {
+      tryFit(jobs[0], [0, 2], ["front", "back"]);
+      tryFit(jobs[1], [1, 3], ["front", "back"]);
+    } else {
+      var j = jobs[0];
+      /* one strip, front and back, if it reads comfortably; otherwise carry on to the second strip */
+      j.sides = ["front", "back"];
+      var ok = false, panels = [slot(0), slot(2)];
+      for (var i = 0; i < 3 && !ok; i++) {
+        panels.forEach(function (p) { p.style.fontSize = sizes[i] + "pt"; });
+        ok = pour(j, panels);
+      }
+      if (ok) {
+        [slot(1), slot(3)].forEach(function (p, k) { p.style.fontSize = "8pt"; emptyPanel(p, null, null, k ? "back" : "front"); });
+      } else {
+        tryFit(j, [0, 2, 1, 3], ["front", "back", "front", "back"]);
+      }
+    }
+  }
+
+  function noteHtml(f, text, when, prevAt) {
+    var a = answers(f), dl = deadlines(f, a), list = build(f, a);
+    var d = new Date(when);
+    var stamp = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    var h = '<article class="wn-page"><header class="wn-head"><div><p class="wn-kicker">Working note</p><h1>' + esc(f.ref || "Untitled file") + "</h1><p>" + esc(summary(f, a)) + "</p></div>" +
+      '<div class="wn-when"><b>' + esc(stamp) + "</b>" + (prevAt ? "Previous note: " + esc(new Date(prevAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })) : "First note on this file") + "</div></header>";
+    var keys = sortedKeys(dl);
+    if (keys.length) h += '<p class="wn-dates">' + keys.map(function (k) { var x = dl.dates[k]; return "<span>" + esc(x.label) + " <b>" + esc(x.end ? fmtShort(iso(x.date)) + " to " + fmtShort(iso(x.end)) : fmtShort(iso(x.date))) + "</b></span>"; }).join("") + "</p>";
+    dl.warn.forEach(function (w) { h += '<p class="wn-warn">' + esc(w) + "</p>"; });
+    /* on file */
+    var onFile = [];
+    list.forEach(function (g) {
+      var done = g.items.filter(function (x) { return st(f, x).d; });
+      if (done.length) onFile.push("<div><h5>" + esc(g.stage.title) + "</h5><ul>" + done.map(function (x) { return "<li>" + esc(short(x.item.s || x.item.t)) + " <i>" + esc(ddmm(st(f, x).d)) + "</i></li>"; }).join("") + "</ul></div>");
+    });
+    h += '<h2>On file</h2>' + (onFile.length ? '<div class="wn-onfile">' + onFile.join("") + "</div>" : "<p>Nothing recorded yet.</p>");
+    h += "<h2>To do next</h2>" + nextHtml(f, list);
+    h += "<h2>File notes</h2>";
+    if (text) h += '<p class="wn-text">' + esc(text) + "</p>";
+    if (f.other) h += '<p class="wn-text"><b>Other issues:</b> ' + esc(f.other) + "</p>";
+    h += '<div class="wn-lines">' + new Array(9).join("<i></i>") + "</div></article>";
+    return h;
+  }
+
+  function printNow(cls) {
+    document.body.classList.add(cls);
+    var done = function () { document.body.classList.remove(cls); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    window.print();
+    setTimeout(done, 1500);
+  }
+
+  document.getElementById("cl-print-strip").addEventListener("click", function () {
+    buildStrip();
+    printNow("printing-strip");
+  });
+  document.getElementById("cl-print-note").addEventListener("click", function () {
+    var f = file(), now = new Date().toISOString(), notes = f.notes || (f.notes = []);
+    var prev = notes.length ? notes[notes.length - 1].at : null;
+    var html = noteHtml(f, sessionEl.value.trim(), now, prev);
+    notes.push({ at: now, text: sessionEl.value.trim(), html: html });
+    if (notes.length > 60) notes.shift();
+    f.draft = ""; sessionEl.value = "";
     save();
+    renderNotePanel(f, visible);
+    printout.className = "cl-printout is-note";
+    printout.innerHTML = html;
+    printNow("printing-note");
+  });
+  document.getElementById("cl-history").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-reprint]");
+    if (!b) return;
+    var n = (file().notes || [])[+b.getAttribute("data-reprint")];
+    if (!n) return;
+    printout.className = "cl-printout is-note";
+    printout.innerHTML = n.html;
+    printNow("printing-note");
   });
 
-  /* ---------- print and export ---------- */
-  document.getElementById("cl-print").addEventListener("click", function () { window.print(); });
-
+  /* ---------- CSV export ---------- */
   function cell(v) {
     v = String(v == null ? "" : v);
     if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; /* stop spreadsheet formula injection */
@@ -459,10 +800,10 @@
     });
     dl.warn.forEach(function (w) { rows.push(["Warning", "", w]); });
     rows.push([], ["Stage", "Item", "Status", "Done on", "Key date", "Note"]);
-    visible.forEach(function (v) {
-      v.items.forEach(function (x) {
-        var st = f.items[x.id] || {}, kd = x.item.d && dl.dates[x.item.d];
-        rows.push([v.stage.title, x.item.t, st.d ? "Done" : st.na ? "Not needed" : "Open", st.d || "", kd ? iso(kd.date) : "", st.n || ""]);
+    visible.forEach(function (g) {
+      g.items.forEach(function (x) {
+        var s = st(f, x), kd = x.item.d && dl.dates[x.item.d];
+        rows.push([g.stage.title, x.item.t, s.d ? "Done" : s.na ? "Not needed" : "Open", s.d || "", kd ? iso(kd.date) : "", s.n || ""]);
       });
     });
     if (f.other) rows.push([], ["Other issues", f.other]);
@@ -479,9 +820,28 @@
   /* ---------- start ---------- */
   fillTypes();
   if (!canSave) showNoSave();
+  /* files saved before the step-by-step set-up count as set up */
+  Object.keys(store.files).forEach(function (id) { var x = store.files[id]; if (x.ready === undefined && x.ref) x.ready = true; });
   file();
   render();
+  if (window.Steps) {
+    stepper = window.Steps(form, {
+      results: view,
+      finish: "Open the file",
+      onComplete: function () { var f = file(); if (!f.ready) { f.ready = true; save(); } fillFiles(); },
+      summary: function (step) {
+        if (step.getAttribute("data-label") !== "File") return null;
+        var f = file();
+        return (f.ref || "Untitled file") + (f.prop ? ", " + f.prop : "");
+      }
+    });
+    if (file().ready) stepper.finish();
+  }
 
   /* exposed for testing in the console only; nothing leaves the page */
-  window.FILE_CHECKLIST = { addWorking: function (s, n) { return iso(addWorking(parse(s), n)); }, test: test };
+  window.FILE_CHECKLIST = {
+    addWorking: function (s, n) { return iso(addWorking(parse(s), n)); }, test: test,
+    next: function () { var f = file(); return nextSteps(f, build(f, answers(f))); },
+    buildStrip: buildStrip, noteHtml: function () { var f = file(); return noteHtml(f, "", new Date().toISOString(), null); }
+  };
 })();

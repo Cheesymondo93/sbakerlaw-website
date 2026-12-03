@@ -3,6 +3,10 @@
    Each item: t = text, h = hint (optional), if = condition (optional),
    d = key date shown beside the item (optional).
    Conditions: "lease", "!unreg", "mort|newmort", "route=statutory", "a&b".
+   k = key other items can refer to; w = keys of items that must be done
+   (or not apply) first. Stages carry p = "pre" (before exchange),
+   "ex" (exchange to completion) or "post" (after completion), which
+   decides which side of the printed strip they go on.
    Everything here is static. Nothing is fetched or sent anywhere.
    ========================================================= */
 window.CHECKLIST_DATA = (function () {
@@ -46,6 +50,7 @@ window.CHECKLIST_DATA = (function () {
     /* ================================================== PURCHASE */
     purchase: {
       label: "Purchase",
+      keep: 15,
       questions: [
         { k: "lease",    t: "The property is leasehold" },
         { k: "mort",     t: "The buyer has a mortgage" },
@@ -57,7 +62,7 @@ window.CHECKLIST_DATA = (function () {
       ],
       dates: ["instruction", "searches", "offer|mort", "exchange", "completion", "os1|!unreg", "k16"],
       stages: [
-        { title: "Instruction and onboarding", items: common.file.concat([
+        { title: "Instruction and onboarding", p: "pre", items: common.file.concat([
           { t: "ID and address verified for every buyer", h: "Electronic check, plus certified documents where the check is not conclusive." },
           { t: "Anti-money laundering risk assessment recorded on file" },
           { t: "Source of funds and source of wealth evidence received and checked", h: "Statements covering the period the firm's policy sets, with any large credits explained." },
@@ -67,92 +72,92 @@ window.CHECKLIST_DATA = (function () {
           { t: "Lender and broker details noted, and mortgage instructions received", if: "mort" },
           { t: "Payment on account received for searches" }
         ]) },
-        { title: "Contract pack and searches", items: [
+        { title: "Contract pack and searches", p: "pre", items: [
           { t: "Draft contract, official copies and title plan received from the seller's solicitors" },
           { t: "Epitome of title received; root of title at least 15 years old and the chain of ownership checked", if: "unreg" },
           { t: "Search of the index map (SIM) ordered and result checked", if: "unreg" },
           { t: "Property information form (TA6) and fittings and contents form (TA10) received" },
           { t: "Leasehold information form (TA7), copy lease and management pack received", if: "lease" },
           { t: "Searches ordered: local authority, drainage and water, environmental", h: "Add location searches where needed, such as coal mining, chancel repair or flood.", d: "searches" },
-          { t: "Search results received, reviewed and any issues raised" },
-          { t: "Title checked: sellers match the registered proprietors; restrictions, charges, covenants, easements and the plan reviewed" },
+          { t: "Search results received, reviewed and any issues raised", k: "searchRes" },
+          { t: "Title checked: sellers match the registered proprietors; restrictions, charges, covenants, easements and the plan reviewed", k: "title" },
           { t: "Lease reviewed: term left, ground rent, service charge, repairs, alterations and letting", if: "lease", h: "Check the term left against the lender's minimum." },
-          { t: "Management pack checked: service charge accounts, planned major works, reserve fund, insurance and building safety", if: "lease" },
+          { t: "Management pack checked: service charge accounts, planned major works, reserve fund, insurance and building safety", k: "mpack", if: "lease" },
           { t: "New build: warranty cover note, estate plan, and road and sewer adoption agreements (sections 38 and 104) checked", if: "newbuild" },
           { t: "New build: developer's exchange deadline and build completion long-stop date noted", if: "newbuild" },
           { t: "Pre-contract enquiries raised" },
-          { t: "Replies to enquiries received and checked; anything outstanding chased" },
-          { t: "Mortgage offer received; conditions, special conditions and expiry checked", if: "mort", d: "offer" },
+          { t: "Replies to enquiries received and checked; anything outstanding chased", k: "replies" },
+          { t: "Mortgage offer received; conditions, special conditions and expiry checked", k: "offer", if: "mort", d: "offer" },
           { t: "Lender's instructions checked against the UK Finance Mortgage Lenders' Handbook (Part 2)", if: "mort" },
           { t: "Lender told of anything its instructions require, such as a gifted deposit or developer incentives", if: "mort" }
         ] },
-        { title: "Report and signing", items: [
-          { t: "Report on title, searches and contract sent to the client" },
-          { t: "Contract signed by every buyer" },
+        { title: "Report and signing", p: "pre", items: [
+          { t: "Report on title, searches and contract sent to the client", k: "report", w: ["searchRes", "replies", "title", "mpack", "offer"] },
+          { t: "Contract signed by every buyer", k: "signed", w: ["report"] },
           { t: "TR1 approved; buyers have signed it too if it contains declarations or covenants" },
           { t: "Mortgage deed signed and witnessed", if: "mort" },
           { t: "Joint ownership explained: joint tenants or tenants in common, and whether a declaration of trust is needed", if: "joint" },
-          { t: "Deposit received in cleared funds and matched to the source of funds evidence" },
-          { t: "Buildings insurance arranged from exchange", if: "!lease", h: "Lender's interest noted on the schedule where there is a mortgage." },
+          { t: "Deposit received in cleared funds and matched to the source of funds evidence", k: "deposit" },
+          { t: "Buildings insurance arranged from exchange", k: "insurance", if: "!lease", h: "Lender's interest noted on the schedule where there is a mortgage." },
           { t: "Landlord's buildings insurance checked against the lender's requirements", if: "lease" },
-          { t: "Exchange and completion dates co-ordinated with the related sale file", if: "linked" },
-          { t: "Completion date agreed with the client, the seller's solicitors and the chain" }
+          { t: "Exchange and completion dates co-ordinated with the related sale file", k: "linkDates", if: "linked" },
+          { t: "Completion date agreed with the client, the seller's solicitors and the chain", k: "date" }
         ] },
-        { title: "Exchange", items: [
-          { t: "Contracts exchanged and the Law Society formula used recorded on file", d: "exchange" },
+        { title: "Exchange", p: "ex", items: [
+          { t: "Contracts exchanged and the Law Society formula used recorded on file", s: "Contracts exchanged", k: "exchange", w: ["signed", "deposit", "insurance", "date", "offer", "linkDates"], d: "exchange" },
           { t: "Completion date diarised", d: "completion" },
           { t: "Exchange letter to client" },
           { t: "Exchange letter to seller's solicitors" },
           { t: "Estate agent told of exchange" },
-          { t: "Certificate of title submitted to the lender and funds requested", if: "mort", d: "cotDue" },
-          { t: "Lender called to confirm the certificate of title is received and funds will be released", if: "mort" },
-          { t: "Official search with priority (OS1, or OS2 for part) ordered", if: "!unreg" },
-          { t: "OS1/OS2 result received and checked; no new entries", if: "!unreg", d: "os1Expiry" },
-          { t: "K16 bankruptcy search ordered against every buyer", if: "!unreg" },
-          { t: "K15 full land charges search ordered against every estate owner", if: "unreg" },
-          { t: "Land charges result clear, and priority covers completion", d: "k16Expiry" }
+          { t: "Certificate of title submitted to the lender and funds requested", k: "cot", w: ["exchange"], if: "mort", d: "cotDue" },
+          { t: "Lender called to confirm the certificate of title is received and funds will be released", w: ["cot"], if: "mort" },
+          { t: "Official search with priority (OS1, or OS2 for part) ordered", k: "os1", w: ["exchange"], if: "!unreg" },
+          { t: "OS1/OS2 result received and checked; no new entries", k: "os1Res", w: ["os1"], if: "!unreg", d: "os1Expiry" },
+          { t: "K16 bankruptcy search ordered against every buyer", k: "lcOrd", if: "!unreg" },
+          { t: "K15 full land charges search ordered against every estate owner", k: "lcOrd", if: "unreg" },
+          { t: "Land charges result clear, and priority covers completion", k: "lcRes", w: ["lcOrd"], d: "k16Expiry" }
         ] },
-        { title: "Before completion", items: [
+        { title: "Before completion", p: "ex", items: [
           { t: "ID and anti-money laundering checks complete and in date" },
-          { t: "Mortgage advance received and checked against the offer and statement", if: "mort" },
+          { t: "Mortgage advance received and checked against the offer and statement", k: "advance", w: ["cot"], if: "mort" },
           { t: "Mortgage advance printout given to accounts", if: "mort" },
-          { t: "Replies to requisitions on title (TA13) received and checked", h: "Includes the seller's solicitors' undertaking to discharge their client's mortgage." },
+          { t: "Replies to requisitions on title (TA13) received and checked", k: "reqs", w: ["exchange"], h: "Includes the seller's solicitors' undertaking to discharge their client's mortgage." },
           { t: "Seller's solicitors' bank account check requested", h: "For example Lawyer Checker or a similar verification service." },
-          { t: "Bank account check result received and clear" },
-          { t: "Completion statement received from the seller's solicitors", h: "With service charge and ground rent apportionments for a leasehold." },
-          { t: "Completion statement and bill prepared and sent to the client, including SDLT" },
-          { t: "Balance of funds received from the client (if needed)" },
+          { t: "Bank account check result received and clear", k: "bankCheck" },
+          { t: "Completion statement received from the seller's solicitors", k: "compStmt", w: ["exchange"], h: "With service charge and ground rent apportionments for a leasehold." },
+          { t: "Completion statement and bill prepared and sent to the client, including SDLT", k: "bill", w: ["compStmt"] },
+          { t: "Balance of funds received from the client (if needed)", k: "balance", w: ["bill"] },
           { t: "Sale proceeds figure confirmed from the related sale file", if: "linked" },
           { t: "Client's bank details received for any surplus (if needed)" },
-          { t: "Bank details confirmed with the client by phone on a number already held" },
+          { t: "Bank details confirmed with the client by phone on a number already held", k: "bankOk" },
           { t: "SDLT return prepared and approved by the client" },
           { t: "Deed of covenant and certificate of compliance arranged with the management company", if: "lease" },
-          { t: "All signed documents received" }
+          { t: "All signed documents received", k: "docs" }
         ] },
-        { title: "Completion day", items: [
-          { t: "Related sale completed and proceeds received", if: "linked" },
-          { t: "Completion monies sent to the seller's solicitors" },
-          { t: "Seller's solicitors confirm funds received and keys released" },
+        { title: "Completion day", p: "ex", items: [
+          { t: "Related sale completed and proceeds received", k: "saleDone", if: "linked" },
+          { t: "Completion monies sent to the seller's solicitors", k: "sent", w: ["advance", "os1Res", "lcRes", "reqs", "bankCheck", "balance", "docs", "saleDone"] },
+          { t: "Seller's solicitors confirm funds received and keys released", k: "keys", w: ["sent"] },
           { t: "Completion confirmed to the client by phone" }
         ] },
-        { title: "After completion", items: [
+        { title: "After completion", p: "post", items: [
           { t: "Client's address updated on the case management system" },
           { t: "Reminder diarised for the OS1/OS2 priority expiry", if: "!unreg", d: "os1Expiry" },
           { t: "Letter to client confirming completion, enclosing the post-completion list" },
           { t: "Letter to seller's solicitors confirming completion" },
-          { t: "SDLT return submitted online and SDLT5 certificate saved", d: "sdltDue" },
+          { t: "SDLT return submitted online and SDLT5 certificate saved", k: "sdlt", w: ["sent"], d: "sdltDue" },
           { t: "SDLT paid to HMRC", d: "sdltDue" },
           { t: "Notice of transfer (and of charge) served on the landlord or management company with fees", if: "lease", d: "noticeDue" },
           { t: "Receipted notices returned", if: "lease" },
-          { t: "TR1 and the seller's mortgage discharge (DS1 or e-DS1 confirmation) chased if not received" },
-          { t: "Certificate of compliance chased from the landlord or management company", if: "lease" }
+          { t: "TR1 and the seller's mortgage discharge (DS1 or e-DS1 confirmation) chased if not received", k: "discharge", w: ["sent"] },
+          { t: "Certificate of compliance chased from the landlord or management company", k: "coc", w: ["sent"], if: "lease" }
         ] },
-        { title: "Registration and closing", items: [
-          { t: "AP1 submitted within the priority period", if: "!unreg", d: "os1Expiry", h: "With the TR1, mortgage deed, discharge, certificate of compliance for any restriction, and ID evidence for anyone unrepresented." },
-          { t: "FR1 first registration submitted within two months", if: "unreg", d: "firstReg", h: "With the deeds, a list in duplicate (DL), the K15 result, the transfer and the mortgage." },
+        { title: "Registration and closing", p: "post", items: [
+          { t: "AP1 submitted within the priority period", k: "ap1", w: ["sdlt", "discharge", "coc"], if: "!unreg", d: "os1Expiry", h: "With the TR1, mortgage deed, discharge, certificate of compliance for any restriction, and ID evidence for anyone unrepresented." },
+          { t: "FR1 first registration submitted within two months", k: "ap1", w: ["sdlt"], if: "unreg", d: "firstReg", h: "With the deeds, a list in duplicate (DL), the K15 result, the transfer and the mortgage." },
           { t: "HM Land Registry requisitions answered (if any)" },
-          { t: "New title received from HM Land Registry and checked" },
-          { t: "Registered title sent to the client with any relevant documents" },
+          { t: "New title received from HM Land Registry and checked", k: "newTitle", w: ["ap1"] },
+          { t: "Registered title sent to the client with any relevant documents", w: ["newTitle"] },
           { t: "Registered title sent to the lender, if its instructions require it", if: "mort" }
         ].concat(common.close) }
       ]
@@ -161,6 +166,7 @@ window.CHECKLIST_DATA = (function () {
     /* ================================================== SALE */
     sale: {
       label: "Sale",
+      keep: 6,
       questions: [
         { k: "lease",  t: "The property is leasehold" },
         { k: "mort",   t: "There is a mortgage to redeem" },
@@ -171,7 +177,7 @@ window.CHECKLIST_DATA = (function () {
       ],
       dates: ["instruction", "exchange", "completion"],
       stages: [
-        { title: "Instruction and onboarding", items: common.file.concat([
+        { title: "Instruction and onboarding", p: "pre", items: common.file.concat([
           { t: "ID and address verified for every seller and anyone else with an interest" },
           { t: "Sellers checked against the registered proprietors", h: "Take extra care with fraud warning signs: no mortgage, an absent or overseas owner, a tenanted property or a recent change of contact details." },
           { t: "Grant of probate or letters of administration seen; every personal representative will sign", if: "pr" },
@@ -186,52 +192,54 @@ window.CHECKLIST_DATA = (function () {
           { t: "Client has completed the TA7", if: "lease" },
           { t: "Supporting documents gathered: planning, building regulations, certificates, guarantees and warranties" }
         ]) },
-        { title: "Contract pack and enquiries", items: [
-          { t: "Draft contract prepared" },
-          { t: "Contract pack sent to the buyer's solicitors" },
+        { title: "Contract pack and enquiries", p: "pre", items: [
+          { t: "Draft contract prepared", k: "draft" },
+          { t: "Contract pack sent to the buyer's solicitors", k: "pack", w: ["draft"] },
           { t: "Management pack and lease sent to the buyer's solicitors", if: "lease" },
-          { t: "Enquiries received and passed to the client" },
-          { t: "Replies to enquiries sent" },
+          { t: "Enquiries received and passed to the client", k: "enq", w: ["pack"] },
+          { t: "Replies to enquiries sent", w: ["enq"] },
           { t: "Any title problems resolved", h: "For example indemnity insurance, a statutory declaration or a retrospective consent." }
         ] },
-        { title: "Signing and exchange", items: [
-          { t: "Contract signed by every seller" },
+        { title: "Signing", p: "pre", items: [
+          { t: "Contract signed by every seller", k: "signed" },
           { t: "TR1 signed and witnessed by every seller" },
           { t: "Deposit agreed, and whether it can be used on the related purchase", if: "linked" },
-          { t: "Completion date agreed with the client and the chain" },
-          { t: "Sale and purchase ready to exchange together", if: "linked" },
-          { t: "Contracts exchanged and the Law Society formula used recorded on file", d: "exchange" },
+          { t: "Completion date agreed with the client and the chain", k: "date" },
+          { t: "Sale and purchase ready to exchange together", k: "linkReady", if: "linked" },
+        ] },
+        { title: "Exchange", p: "ex", items: [
+          { t: "Contracts exchanged and the Law Society formula used recorded on file", s: "Contracts exchanged", k: "exchange", w: ["signed", "date", "linkReady"], d: "exchange" },
           { t: "Completion date diarised", d: "completion" },
           { t: "Exchange letter to client" },
           { t: "Exchange letter to buyer's solicitors" },
           { t: "Estate agent told of exchange and asked for the commission invoice" }
         ] },
-        { title: "Before completion", items: [
-          { t: "Redemption statement dated for completion received", if: "mort" },
+        { title: "Before completion", p: "ex", items: [
+          { t: "Redemption statement dated for completion received", k: "redemption", w: ["exchange"], if: "mort" },
           { t: "Help to Buy redemption figure received and still in date", if: "htb" },
-          { t: "Replies to requisitions on title (TA13) sent" },
+          { t: "Replies to requisitions on title (TA13) sent", w: ["exchange"] },
           { t: "Undertaking to discharge the mortgage given in the TA13 and recorded", if: "mort" },
           { t: "Service charge and ground rent apportionments agreed; any retention agreed", if: "lease" },
           { t: "Client's bank details for the proceeds received" },
-          { t: "Bank details confirmed with the client by phone on a number already held" },
-          { t: "Completion statement and bill sent to the client" },
+          { t: "Bank details confirmed with the client by phone on a number already held", k: "bankOk" },
+          { t: "Completion statement and bill sent to the client", k: "bill", w: ["redemption"] },
           { t: "Net proceeds figure passed to the purchase file", if: "linked" }
         ] },
-        { title: "Completion day", items: [
-          { t: "Completion monies received from the buyer's solicitors" },
-          { t: "Completion confirmed to the buyer's solicitors; agent told to release keys" },
-          { t: "Mortgage redeemed by same-day transfer", if: "mort" },
-          { t: "Help to Buy equity loan repaid", if: "htb" },
-          { t: "Estate agent's commission paid" },
-          { t: "Proceeds sent to the related purchase", if: "linked" },
-          { t: "Balance sent to the client's confirmed account" },
+        { title: "Completion day", p: "ex", items: [
+          { t: "Completion monies received from the buyer's solicitors", k: "funds", w: ["exchange"] },
+          { t: "Completion confirmed to the buyer's solicitors; agent told to release keys", w: ["funds"] },
+          { t: "Mortgage redeemed by same-day transfer", k: "redeemed", w: ["funds"], if: "mort" },
+          { t: "Help to Buy equity loan repaid", w: ["funds"], if: "htb" },
+          { t: "Estate agent's commission paid", w: ["funds"] },
+          { t: "Proceeds sent to the related purchase", w: ["funds", "redeemed"], if: "linked" },
+          { t: "Balance sent to the client's confirmed account", w: ["funds", "redeemed", "bankOk"] },
           { t: "Completion confirmed to the client" }
         ] },
-        { title: "After completion and closing", items: [
+        { title: "After completion and closing", p: "post", items: [
           { t: "Letter to client confirming completion with the final statement" },
           { t: "TR1 and any other completion documents sent to the buyer's solicitors" },
-          { t: "Lender's DS1 or e-DS1 confirmation obtained and sent to the buyer's solicitors", if: "mort" },
-          { t: "Undertaking to discharge marked as complied with", if: "mort" },
+          { t: "Lender's DS1 or e-DS1 confirmation obtained and sent to the buyer's solicitors", k: "ds1", w: ["redeemed"], if: "mort" },
+          { t: "Undertaking to discharge marked as complied with", w: ["ds1"], if: "mort" },
           { t: "Help to Buy charge release obtained and sent on", if: "htb" },
           { t: "Managing agent told of the sale", if: "lease" }
         ].concat(common.close) }
@@ -250,7 +258,7 @@ window.CHECKLIST_DATA = (function () {
       ],
       dates: ["instruction", "offer", "completion", "os1|!unreg", "k16"],
       stages: [
-        { title: "Instruction and onboarding", items: common.file.concat([
+        { title: "Instruction and onboarding", p: "pre", items: common.file.concat([
           { t: "Instructions received from the lender and panel requirements noted" },
           { t: "ID and address verified for every borrower" },
           { t: "Anti-money laundering risk assessment recorded on file" },
@@ -264,7 +272,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Lease checked against the lender's requirements: term left, ground rent, building safety", if: "lease" },
           { t: "Buildings insurance confirmed and the new lender's interest noted" }
         ]) },
-        { title: "Before completion", items: [
+        { title: "Before completion", p: "ex", items: [
           { t: "Mortgage deed signed and witnessed" },
           { t: "Completion date agreed with the client" },
           { t: "Certificate of title submitted and funds requested", d: "cotDue" },
@@ -278,13 +286,13 @@ window.CHECKLIST_DATA = (function () {
           { t: "Completion statement sent to the client" },
           { t: "Client's bank details for the balance confirmed by phone on a number already held" }
         ] },
-        { title: "Completion day", items: [
+        { title: "Completion day", p: "ex", items: [
           { t: "Existing mortgage redeemed", if: "redeem" },
           { t: "Debts paid off as the lender's instructions require", if: "cash" },
           { t: "Balance sent to the client's confirmed account" },
           { t: "Completion confirmed to the client" }
         ] },
-        { title: "After completion and registration", items: [
+        { title: "After completion and registration", p: "post", items: [
           { t: "DS1 or e-DS1 confirmation received from the old lender", if: "redeem" },
           { t: "Notice of charge served on the landlord with the fee", if: "lease", d: "noticeDue" },
           { t: "AP1 submitted within the priority period", if: "!unreg", d: "os1Expiry" },
@@ -310,7 +318,7 @@ window.CHECKLIST_DATA = (function () {
       ],
       dates: ["instruction", "offer|newmort", "completion", "os1|!unreg", "k16|mort|newmort"],
       stages: [
-        { title: "Instruction and onboarding", items: common.file.concat([
+        { title: "Instruction and onboarding", p: "pre", items: common.file.concat([
           { t: "Every party identified: who is joining, who is leaving, who will own it afterwards" },
           { t: "Conflict of interest considered; outgoing owner advised to take independent advice, with confirmation on file" },
           { t: "ID and address verified for every party" },
@@ -325,7 +333,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Joint ownership explained: joint tenants or tenants in common, and whether a declaration of trust is needed" },
           { t: "SDLT position assessed and the advice recorded" }
         ]) },
-        { title: "Documents and signing", items: [
+        { title: "Documents and signing", p: "pre", items: [
           { t: "TR1 drafted and approved by every party" },
           { t: "TR1 signed and witnessed by every transferor and transferee" },
           { t: "Lender's deed of consent or release signed", if: "mort" },
@@ -333,7 +341,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Declaration of trust signed (if needed)" },
           { t: "Completion date agreed with every party" }
         ] },
-        { title: "Before completion", items: [
+        { title: "Before completion", p: "ex", items: [
           { t: "Official search with priority (OS1) ordered", if: "!unreg" },
           { t: "OS1 result received and checked", if: "!unreg", d: "os1Expiry" },
           { t: "K16 bankruptcy search against everyone who will be a borrower", if: "mort|newmort", d: "k16Expiry" },
@@ -343,12 +351,12 @@ window.CHECKLIST_DATA = (function () {
           { t: "Outgoing owner's bank details confirmed by phone on a number already held", if: "pay" },
           { t: "Completion statement sent to the clients" }
         ] },
-        { title: "Completion day", items: [
+        { title: "Completion day", p: "ex", items: [
           { t: "Existing mortgage redeemed from the new advance", if: "newmort" },
           { t: "Consideration paid to the outgoing owner", if: "pay" },
           { t: "Transfer dated and completion confirmed to every party" }
         ] },
-        { title: "After completion and registration", items: [
+        { title: "After completion and registration", p: "post", items: [
           { t: "SDLT return submitted online and SDLT5 certificate saved", if: "sdlt", d: "sdltDue" },
           { t: "SDLT paid to HMRC", if: "sdlt", d: "sdltDue" },
           { t: "Notice of transfer (and of charge) served on the landlord with the fee", if: "lease", d: "noticeDue" },
@@ -373,7 +381,7 @@ window.CHECKLIST_DATA = (function () {
       ],
       dates: ["instruction", "s42|route=statutory", "counter|route=statutory", "completion", "os1"],
       stages: [
-        { title: "Instruction and onboarding", items: common.file.concat([
+        { title: "Instruction and onboarding", p: "pre", items: common.file.concat([
           { t: "ID and address verified for every leaseholder" },
           { t: "Anti-money laundering risk assessment recorded on file" },
           { t: "Official copies of the leasehold, freehold and any intermediate titles obtained" },
@@ -385,7 +393,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Funds for the premium and the landlord's costs confirmed; source of funds checked" },
           { t: "Buyer's solicitors told; assignment of the benefit of the notice planned", if: "sale" }
         ]) },
-        { title: "Notice and negotiation", items: [
+        { title: "Notice and negotiation", p: "pre", items: [
           { t: "Section 42 notice drafted and signed by the client", if: "route=statutory" },
           { t: "Notice served on the competent landlord and any others; proof of service kept", if: "route=statutory", d: "s42" },
           { t: "Notice protected by a unilateral notice (UN1) on the landlord's title", if: "route=statutory" },
@@ -396,7 +404,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Agreed terms compared with what the statutory route would give", if: "route=informal" },
           { t: "Undertaking given for the landlord's legal and valuation costs", if: "route=informal" }
         ] },
-        { title: "Documents and completion", items: [
+        { title: "Documents and completion", p: "ex", items: [
           { t: "Draft new lease or deed of variation received and approved" },
           { t: "Lender's consent received", if: "mort" },
           { t: "Official search with priority ordered against the relevant title", d: "os1Expiry" },
@@ -407,7 +415,7 @@ window.CHECKLIST_DATA = (function () {
           { t: "Premium and landlord's costs paid; completion confirmed" },
           { t: "Benefit of the notice assigned to the buyer on completion of the sale", if: "sale&route=statutory" }
         ] },
-        { title: "Registration and closing", items: [
+        { title: "Registration and closing", p: "post", items: [
           { t: "SDLT return submitted online and SDLT5 certificate saved", if: "sdlt", d: "sdltDue" },
           { t: "SDLT paid to HMRC", if: "sdlt", d: "sdltDue" },
           { t: "AP1 submitted to register the new lease or variation", d: "os1Expiry" },

@@ -375,6 +375,19 @@
   var printBtn = document.getElementById("bud-print");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
   update();
+  if (window.Steps) window.Steps(form, {
+    results: document.getElementById("bud-out"),
+    finish: "Show my budget",
+    summary: function (step) {
+      if (step.getAttribute("data-label") !== "Selling costs") return null;
+      var a = answers().sell, parts = [];
+      parts.push(a.agentType === "pct" ? "Agent " + a.agentRate.toLocaleString("en-GB") + "%" + (a.agentVat ? " plus VAT" : "")
+        : a.agentType === "fixed" ? "Agent " + money(a.agentFixed) + (a.agentVat ? " plus VAT" : "") : "No estate agent");
+      var other = window.Steps.moneyTotal(step) - (a.agentType === "fixed" ? a.agentFixed : 0);
+      if (other > 0) parts.push(money(other) + " other costs");
+      return parts.join(" · ");
+    }
+  });
 
   /* exposed for testing in the console only; nothing leaves the page */
   window.BUDGET_CALC = { sdlt: sdlt, hmlr: hmlr };
