@@ -1,0 +1,32 @@
+/* =========================================================
+   Conveyancing contacts directory (extends style.css, fees.css)
+   ========================================================= */
+.ct-tools { max-width: 760px; margin-top: 34px; }
+.ct-search { display: block; }
+.f-text { width: 100%; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 4px; background: rgba(241,237,228,.04); color: var(--paper); font: 400 15px/1.3 var(--sans); outline: none; }
+.f-text:focus { border-color: var(--gold); }
+.ct-cats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; }
+.ct-cat { padding: 2px 0; font-size: 14px; color: var(--muted); border-bottom: 1px solid transparent; }
+.ct-cat:hover { color: var(--paper); }
+.ct-cat[aria-pressed="true"] { color: var(--paper); border-color: var(--gold); }
+.ct-count { margin: 22px 0 0; font-size: 13px; color: var(--dim) !important; }
+
+.ct-list { max-width: 760px; }
+.ct-group { margin-top: 30px; }
+.ct-group h2 { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); font: 500 26px/1.15 var(--serif); }
+.ct-item { padding: 18px 0; border-bottom: 1px solid rgba(241,237,228,.07); }
+.ct-item h3 { margin: 0 0 10px; font: 600 15.5px/1.35 var(--sans); color: var(--paper); }
+.ct-rows { display: grid; gap: 6px; margin: 0; font-size: 14px; }
+.ct-rows div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
+.ct-rows dt { color: var(--dim); }
+.ct-rows dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.ct-rows dd a:not(.text-link) { color: var(--paper); border-bottom: 1px solid var(--hair); }
+.ct-rows dd a:not(.text-link):hover { border-color: var(--gold); }
+.ct-src { margin: 10px 0 0; font-size: 12.5px; color: var(--dim) !important; }
+.ct-src a { border-bottom: 1px solid var(--hair); }
+.ct-none { margin-top: 30px; }
+.ct-gaps { margin: 0 0 16px; padding-left: 1.1em; color: var(--muted); font-size: 14px; max-width: 760px; }
+.ct-gaps li { margin: 6px 0; }
+.ct-gaps li::marker { color: var(--gold); }
+@media (max-width: 560px) { .ct-rows div { grid-template-columns: 1fr; gap: 0; } }
+@media print { .ct-tools, .ct-count { display: none; } .ct-group h2, .ct-item h3 { color: #000; } .ct-rows dd, .ct-rows dd a { color: #000 !important; } }

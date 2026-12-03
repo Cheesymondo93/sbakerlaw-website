@@ -1,0 +1,71 @@
+/* =========================================================
+   One question at a time (used with steps.js)
+   ========================================================= */
+.tool-page .bg { background: var(--bg); }
+.tool-page .site-header { background: rgba(5,5,5,.92); border-bottom-color: var(--hair); }
+
+.flow { max-width: 680px; margin-top: 30px; }
+.flow .fee__form,
+.flow.fee__form { position: static; padding: 0; border: 0; border-radius: 0; background: none; }
+
+.steps__count { margin: 0 0 8px; font-size: 13px; color: var(--dim) !important; }
+
+.step { margin: 0; padding: 0; border: 0; min-width: 0; scroll-margin-top: calc(var(--header-h) + 24px); }
+.step[hidden], .step[data-state="todo"] { display: none; }
+.step > legend { float: left; width: 100%; padding: 0; }
+.step > legend + * { clear: both; }
+
+/* the open question */
+.step[data-state="open"] { padding: 8px 0 26px; }
+.step[data-state="open"] > legend { margin: 0 0 18px; font: 500 30px/1.15 var(--serif); color: var(--paper); letter-spacing: 0; text-transform: none; }
+.step[data-state="open"] .step__sum { display: none; }
+.step__hint { margin: -8px 0 18px; font-size: 14px; color: var(--muted); }
+
+/* an answered question, folded to one line */
+.step[data-state="done"] > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.step[data-state="done"] .step__body { display: none; }
+.step__sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "q c" "a c"; gap: 2px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.step__q { grid-area: q; font-size: 13px; color: var(--dim); }
+.step__a { grid-area: a; font-size: 15px; color: var(--paper); overflow-wrap: anywhere; }
+.step__change { grid-area: c; font-size: 13px; color: var(--gold-soft); border-bottom: 1px solid rgba(201,164,92,.35); padding: 0; }
+.step__change:hover { border-color: var(--gold); }
+.step[data-state="done"] + .step[data-state="open"] { padding-top: 26px; }
+
+.step__body .f-field { margin-bottom: 16px; }
+.step__body .f-label { font-size: 14px; color: var(--muted); }
+.step__body .f-check { font-size: 15px; margin-bottom: 12px; }
+.step__body .f-check input { width: 17px; height: 17px; margin-top: 3px; }
+.step__body .seg span { padding: 12px 8px; font-size: 15px; }
+.step__body .f-money input { padding: 12px 12px 12px 4px; font-size: 17px; }
+.step__body .f-money > span { font-size: 17px; }
+.step__body select, .step__body input[type=text], .step__body input[type=date] { font-size: 15px; }
+
+/* choice list: one option per row, for questions answered with a single tap */
+.choices { display: grid; gap: 8px; }
+.choices label { position: relative; display: block; cursor: pointer; }
+.choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choices span { display: block; padding: 13px 16px; border: 1px solid var(--hair); border-radius: 4px; font-size: 15px; color: var(--paper); transition: border-color .2s, background .2s; }
+.choices span small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.choices label:hover span { border-color: rgba(201,164,92,.6); }
+.choices input:checked + span { border-color: var(--gold); background: rgba(201,164,92,.1); }
+.choices input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.step__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
+.step__next { padding: 10px 20px; border: 1px solid var(--gold); border-radius: 4px; font: 600 14px/1.2 var(--sans); color: var(--paper); background: rgba(201,164,92,.12); transition: background .2s; }
+.step__next:hover { background: rgba(201,164,92,.22); }
+.step[data-auto] .step__next { display: none; }
+.is-complete .step[data-auto] .step__next { display: inline-block; }
+.step__err { flex-basis: 100%; order: -1; margin: 0; font-size: 13.5px; color: #e0a27a !important; }
+
+/* results sit underneath, at full width */
+.flow-out { margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--hair); scroll-margin-top: calc(var(--header-h) + 16px); }
+.flow-out[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .step[data-state="open"] > legend { font-size: 26px; }
+  .flow { margin-top: 22px; }
+}
+@media print {
+  .flow, .steps__count { display: none !important; }
+  .flow-out { margin: 0; padding: 0; border: 0; }
+}

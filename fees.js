@@ -201,4 +201,5 @@
   var printBtn = document.getElementById("fee-print");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
   update();
+  if (window.Steps) window.Steps(form, { results: document.getElementById("fee-out"), finish: "Compare the fees" });
 })();

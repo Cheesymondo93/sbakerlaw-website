@@ -18,15 +18,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
+  <link rel="stylesheet" href="steps.css">
 </head>
-<body class="page-bg">
+<body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <div class="bg" aria-hidden="true">
-    <div class="bg__slide"></div>
-    <div class="bg__slide"></div>
     <canvas class="bg__steam" id="steam"></canvas>
-    <div class="bg__scrim"></div>
   </div>
 
   <header class="site-header">
@@ -69,22 +67,22 @@
       <p class="fee__notice"><strong>An estimate, not a quote.</strong> Figures are as published on each firm's website on 2 December 2026 and may have changed since. Always get a written quote from the firm. This site is not connected to any firm shown and receives no referral fees.</p>
     </div>
 
-    <div class="fee__layout">
+    <div class="flow">
       <form id="fee-form" class="fee__form" novalidate aria-label="Your transaction">
-        <fieldset class="f-set">
+        <fieldset class="step" data-auto data-label="Transaction">
           <legend>What are you doing?</legend>
-          <div class="seg" role="radiogroup">
-            <label><input type="radio" name="type" value="purchase" checked><span>Buying</span></label>
-            <label><input type="radio" name="type" value="sale"><span>Selling</span></label>
-            <label><input type="radio" name="type" value="both"><span>Both</span></label>
+          <div class="choices">
+            <label><input type="radio" name="type" value="purchase" checked><span>Buying a property</span></label>
+            <label><input type="radio" name="type" value="sale"><span>Selling a property</span></label>
+            <label><input type="radio" name="type" value="both"><span>Selling and buying</span></label>
           </div>
         </fieldset>
 
-        <fieldset class="f-set" data-show="type=purchase">
-          <legend>The property you are buying</legend>
+        <fieldset class="step" data-show="type=purchase" data-label="Buying">
+          <legend>What are you paying, and is it freehold or leasehold?</legend>
           <label class="f-field">
             <span class="f-label">Purchase price</span>
-            <span class="f-money"><span aria-hidden="true">£</span><input name="buyPrice" inputmode="numeric" autocomplete="off" value="300,000" aria-label="Purchase price in pounds"></span>
+            <span class="f-money"><span aria-hidden="true">£</span><input name="buyPrice" inputmode="numeric" autocomplete="off" value="300,000" aria-label="Purchase price in pounds" data-short="" required data-required="Enter the purchase price."></span>
           </label>
           <div class="f-field">
             <span class="f-label" id="bt-l">Tenure</span>
@@ -93,30 +91,34 @@
               <label><input type="radio" name="buyTenure" value="L"><span>Leasehold</span></label>
             </div>
           </div>
-          <label class="f-check"><input type="checkbox" name="buyMortgage" checked><span>I am using a mortgage</span></label>
-          <label class="f-check"><input type="checkbox" name="buyNewBuild"><span>It is a new build</span></label>
-          <label class="f-check"><input type="checkbox" name="buyShared"><span>It is a shared ownership purchase</span></label>
-          <label class="f-check"><input type="checkbox" name="buyUnreg"><span>The title is not registered at HM Land Registry</span></label>
+        </fieldset>
+
+        <fieldset class="step" data-show="type=purchase" data-label="About the purchase" data-empty="Cash purchase, nothing unusual">
+          <legend>Does any of this apply to the purchase?</legend>
+          <label class="f-check"><input type="checkbox" name="buyMortgage" checked data-short="Mortgage"><span>I am using a mortgage</span></label>
+          <label class="f-check"><input type="checkbox" name="buyNewBuild" data-short="New build"><span>It is a new build</span></label>
+          <label class="f-check"><input type="checkbox" name="buyShared" data-short="Shared ownership"><span>It is a shared ownership purchase</span></label>
+          <label class="f-check"><input type="checkbox" name="buyUnreg" data-short="Unregistered title"><span>The title is not registered at HM Land Registry</span></label>
           <div data-show="buyTenure=L">
-            <label class="f-check"><input type="checkbox" name="buyBsa"><span>It is a flat in a building at least 11 metres or five storeys high</span></label>
+            <label class="f-check"><input type="checkbox" name="buyBsa" data-short="Higher-risk building"><span>It is a flat in a building at least 11 metres or five storeys high</span></label>
           </div>
           <div class="f-row">
             <label class="f-field">
               <span class="f-label">Help to Buy ISAs or Lifetime ISAs</span>
-              <select name="buyIsas"><option>0</option><option>1</option><option>2</option><option>3</option></select>
+              <select name="buyIsas" data-short="ISAs:" data-skip-zero><option>0</option><option>1</option><option>2</option><option>3</option></select>
             </label>
             <label class="f-field">
               <span class="f-label">Gifted deposits</span>
-              <select name="buyGifts"><option>0</option><option>1</option><option>2</option><option>3</option></select>
+              <select name="buyGifts" data-short="Gifted deposits:" data-skip-zero><option>0</option><option>1</option><option>2</option><option>3</option></select>
             </label>
           </div>
         </fieldset>
 
-        <fieldset class="f-set" data-show="type=sale">
-          <legend>The property you are selling</legend>
+        <fieldset class="step" data-show="type=sale" data-label="Selling" data-empty="">
+          <legend>What are you selling for, and is it freehold or leasehold?</legend>
           <label class="f-field">
             <span class="f-label">Sale price</span>
-            <span class="f-money"><span aria-hidden="true">£</span><input name="sellPrice" inputmode="numeric" autocomplete="off" value="250,000" aria-label="Sale price in pounds"></span>
+            <span class="f-money"><span aria-hidden="true">£</span><input name="sellPrice" inputmode="numeric" autocomplete="off" value="250,000" aria-label="Sale price in pounds" data-short="" required data-required="Enter the sale price."></span>
           </label>
           <div class="f-field">
             <span class="f-label" id="st-l">Tenure</span>
@@ -125,35 +127,33 @@
               <label><input type="radio" name="sellTenure" value="L"><span>Leasehold</span></label>
             </div>
           </div>
-          <label class="f-check"><input type="checkbox" name="sellUnreg"><span>The title is not registered at HM Land Registry</span></label>
+          <label class="f-check"><input type="checkbox" name="sellUnreg" data-short="Unregistered title"><span>The title is not registered at HM Land Registry</span></label>
           <div data-show="sellTenure=L">
-            <label class="f-check"><input type="checkbox" name="sellBsa"><span>It is a flat in a building at least 11 metres or five storeys high</span></label>
+            <label class="f-check"><input type="checkbox" name="sellBsa" data-short="Higher-risk building"><span>It is a flat in a building at least 11 metres or five storeys high</span></label>
           </div>
         </fieldset>
 
-        <fieldset class="f-set">
-          <legend>People</legend>
-          <label class="f-field">
-            <span class="f-label">How many people are buying or selling?</span>
-            <select name="people"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-          </label>
+        <fieldset class="step" data-auto data-label="People">
+          <legend>How many people are buying or selling?</legend>
+          <div class="seg" role="radiogroup" aria-label="Number of people">
+            <label><input type="radio" name="people" value="1" checked><span>One</span></label>
+            <label><input type="radio" name="people" value="2"><span>Two</span></label>
+            <label><input type="radio" name="people" value="3"><span>Three</span></label>
+            <label><input type="radio" name="people" value="4"><span>Four</span></label>
+          </div>
         </fieldset>
-
-        <p class="f-private">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          Worked out in your browser. Nothing you enter is sent or saved.
-        </p>
       </form>
-
-      <section class="fee__out" aria-labelledby="res-h">
-        <div class="fee__out-head">
-          <h2 id="res-h">Side by side</h2>
-          <button type="button" class="f-btn" id="fee-print">Print or save as PDF</button>
-        </div>
-        <p id="fee-summary" class="fee__summary" aria-live="polite"></p>
-        <div id="fee-results" class="fee__cards"></div>
-      </section>
+      <p class="f-private">Worked out in your browser. Nothing you enter is sent or saved.</p>
     </div>
+
+    <section class="fee__out flow-out" id="fee-out" aria-labelledby="res-h">
+      <div class="fee__out-head">
+        <h2 id="res-h">Side by side</h2>
+        <button type="button" class="f-btn" id="fee-print">Print or save as PDF</button>
+      </div>
+      <p id="fee-summary" class="fee__summary" aria-live="polite"></p>
+      <div id="fee-results" class="fee__cards"></div>
+    </section>
 
     <section class="fee__notes" aria-labelledby="notes-h">
       <h2 id="notes-h">How to read these figures</h2>
@@ -190,19 +190,11 @@
     </div>
   </footer>
 
-  <div class="bg-controls" role="group" aria-label="Background photos">
-    <button class="bg-controls__btn" id="bg-pause" aria-label="Pause background photos" aria-pressed="false">
-      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
-    </button>
-    <button class="bg-controls__btn" id="bg-next" aria-label="Next background photo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
   <script src="fees-data.js" defer></script>
+  <script src="steps.js" defer></script>
   <script src="fees.js" defer></script>
 </body>
 </html>

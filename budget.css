@@ -9,8 +9,8 @@
 .bud [data-mortgage][hidden] { display: none; }
 
 /* ---------- headline figures ---------- */
-.bud-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; margin-bottom: 18px; border: 1px solid var(--hair); border-radius: 4px; background: var(--hair); overflow: hidden; }
-.bud-tile { padding: 14px 16px 13px; background: rgba(8,8,8,.92); }
+.bud-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 32px; margin-bottom: 28px; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.bud-tile { padding: 14px 0 13px; }
 .bud-tile strong { display: block; margin: 8px 0 3px; font: 500 24px/1.15 var(--mono); color: var(--paper); }
 .bud-tile.is-short strong { color: #e0a27a; }
 .bud-tile.is-ok strong { color: var(--ok); }
@@ -19,7 +19,7 @@
 .bud-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .bud-cards > :only-child { grid-column: 1 / -1; max-width: 640px; }
 @media (max-width: 1300px) { .bud-cards { grid-template-columns: 1fr; } .bud-cards > :only-child { max-width: none; } }
-.bud-card { padding: 18px 16px 12px; border: 1px solid var(--hair); border-top: 2px solid var(--gold); border-radius: 4px; background: rgba(8,8,8,.88); font-size: 13px; }
+.bud-card { padding: 6px 0 12px; font-size: 13px; }
 .bud-card h3 { margin: 0 0 12px; font: 500 22px/1.15 var(--serif); color: var(--paper); }
 .bud-card a { color: var(--gold-soft); border-bottom: 1px solid rgba(201,164,92,.35); }
 .bud-card a:hover { border-color: var(--gold); }

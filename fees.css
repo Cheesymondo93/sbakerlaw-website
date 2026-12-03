@@ -7,7 +7,7 @@
 .fee p { color: var(--muted); }
 .fee strong { color: var(--paper); font-weight: 600; }
 .fee__intro { max-width: 760px; }
-.fee__notice { padding: 12px 14px; border-left: 2px solid var(--gold); background: rgba(5,5,5,.55); font-size: 14px; }
+.fee__notice { padding: 2px 0 2px 14px; border-left: 1px solid var(--gold); font-size: 14px; }
 
 .fee__layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 34px; }
 @media (max-width: 1060px) { .fee__layout { grid-template-columns: 1fr; } }
@@ -18,7 +18,7 @@
 .f-set { margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--hair); min-width: 0; }
 .f-set:last-of-type { border-bottom: 0; }
 .f-set[hidden], [data-show][hidden] { display: none; }
-.f-set legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.f-set legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font: 600 14px/1.3 var(--sans); color: var(--paper); }
 .f-set legend + * { clear: both; }
 .f-field { display: block; margin: 0 0 12px; }
 .f-label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
@@ -52,14 +52,13 @@
 /* ---------- results ---------- */
 .fee__out-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .fee__summary { margin: 6px 0 16px; font-size: 13.5px; }
-.fee__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-@media (max-width: 1300px) and (min-width: 1061px) { .fee__cards { grid-template-columns: 1fr; } }
+.fee__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start; }
 @media (max-width: 900px) { .fee__cards { grid-template-columns: 1fr; } }
 
-.q-card { padding: 18px 16px 6px; border: 1px solid var(--hair); border-top: 2px solid var(--gold); border-radius: 4px; background: rgba(8,8,8,.88); font-size: 13px; }
+.q-card { padding: 4px 0 6px; border-top: 1px solid var(--hair); font-size: 13px; }
 .q-head h3 { margin: 0; font: 500 22px/1.15 var(--serif); color: var(--paper); }
 .q-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); }
-.q-label { display: block; font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.q-label { display: block; font: 500 12.5px/1.3 var(--sans); color: var(--muted); }
 .q-total { margin: 14px 0 12px; padding: 12px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
 .q-total strong { display: block; margin: 7px 0 4px; font: 500 21px/1.2 var(--mono); color: var(--paper); }
 .q-total--none p { margin: 0; color: var(--paper); }
@@ -71,19 +70,19 @@
 
 .q-side { margin: 16px 0 4px; font: 500 17px/1.2 var(--serif); color: var(--paper); }
 .q-table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 12.5px; }
-.q-table thead th { padding: 0 0 6px; text-align: left; font: 500 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--hair); }
+.q-table thead th { padding: 0 0 6px; text-align: left; font: 500 12px/1.2 var(--sans); color: var(--dim); border-bottom: 1px solid var(--hair); }
 .q-table thead th:not(:first-child), .q-table td { text-align: right; }
 .q-table th[scope=row] { padding: 7px 8px 7px 0; text-align: left; font-weight: 400; color: var(--paper); vertical-align: top; }
 .q-table td { width: 44%; padding: 7px 0 7px 8px; font-family: var(--mono); font-size: 12px; vertical-align: top; color: var(--paper); }
 .q-vat { display: block; margin-top: 3px; font-size: 11px; color: var(--dim); }
 .q-table tbody tr { border-bottom: 1px solid rgba(241,237,228,.07); }
-.q-group th { padding: 12px 0 4px; text-align: left; font: 500 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.q-group th { padding: 14px 0 4px; text-align: left; font: 600 12.5px/1.2 var(--sans); color: var(--paper); }
 .q-note { display: block; margin-top: 2px; font-size: 11.5px; color: var(--dim); }
 .q-unk { color: #d6a873; }
 .q-flag { margin: 8px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--paper) !important; background: rgba(201,164,92,.08); border-left: 2px solid rgba(201,164,92,.6); }
 
 .q-meta { margin: 14px 0 10px; font-size: 12.5px; }
-.q-meta dt { margin-top: 10px; font: 500 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.q-meta dt { margin-top: 10px; font: 500 12.5px/1.2 var(--sans); color: var(--dim); }
 .q-meta dd { margin: 4px 0 0; color: var(--muted); line-height: 1.5; }
 
 /* ---------- notes ---------- */
