@@ -1,7 +1,7 @@
 /* =========================================================
-   Example enquiries builder
+   Suggested Enquiries
    Reads a pasted title register and the answers given, then
-   drafts example enquiries. Everything happens in this tab:
+   drafts suggested enquiries. Everything happens in this tab:
    nothing is uploaded, sent or saved, even to local storage.
    ========================================================= */
 (function () {
@@ -308,7 +308,7 @@
     var by = collect(), h = headVals();
     doc.innerHTML = "";
     var head = el("div", "enq-head");
-    head.appendChild(el("p", "enq-head__title", "Additional enquiries before contract"));
+    head.appendChild(el("p", "enq-head__title", "Enquiries before contract"));
     var dl = el("dl", "enq-head__meta");
     function row(k, v) { if (!v) return; dl.appendChild(el("dt", "", k)); dl.appendChild(el("dd", "", v)); }
     row("Property", h.prop);
@@ -377,7 +377,7 @@
   }
 
   function asText() {
-    var h = headVals(), lines = ["ADDITIONAL ENQUIRIES BEFORE CONTRACT", ""];
+    var h = headVals(), lines = ["ENQUIRIES BEFORE CONTRACT", ""];
     if (h.prop) lines.push("Property: " + h.prop);
     if (reg && reg.titleNo) lines.push("Title number: " + reg.titleNo);
     if (h.our) lines.push("Our reference: " + h.our);

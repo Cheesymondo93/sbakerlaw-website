@@ -1,6 +1,6 @@
 /* =========================================================
-   Example enquiries builder: wording library
-   Example wording only, written for this site. Each enquiry is
+   Suggested Enquiries: wording library
+   Suggested wording only, written for this site. Each enquiry is
    raised only when the user ticks the matching answer or the
    title register contains a matching entry.
    ========================================================= */
