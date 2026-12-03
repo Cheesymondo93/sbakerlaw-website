@@ -234,6 +234,12 @@
       "<li><b>01</b><h3>Choose</h3><p>Open the PDF your solicitor sent. Anything they have already filled in (address, names, their details) is picked up so you don’t type it again.</p></li>" +
       "<li><b>02</b><h3>Answer</h3><p>Tick the answer that fits. Each question comes with a short explanation of what it means.</p></li>" +
       "<li><b>03</b><h3>Download</h3><p>Get the same form back with your answers added. Anything already on it is left alone, and the fields stay editable.</p></li></ol></section>" +
+      '<section class="wrap guidance" aria-labelledby="guide-title"><div class="section-head"><h2 id="guide-title">About the guidance</h2><span class="section-head__rule" aria-hidden="true"></span></div><div class="guidance__cols">' +
+      "<div><p>The explanation beside each question is written for this site in plain English. For the TA6 it closely follows the Law Society’s explanatory notes for sellers and buyers, section by section, but it is not the official text and does not replace it.</p>" +
+      "<p>The Law Society’s forms and notes are its copyright. Its terms do not allow them to be copied into another website without written permission, so they are summarised here and linked rather than reproduced.</p></div>" +
+      "<div><p>The points the official notes stress most: answer truthfully and as fully as you can, with a reasonable basis for each answer; say “Not known” rather than guess; hand your solicitor the documents you mention; and tell your solicitor straight away if anything changes before the sale completes. The buyer is entitled to rely on your answers.</p>" +
+      '<ul class="guidance__links"><li><a href="https://www.lawsociety.org.uk/topics/property/ta6-6th-edition-explanatory-notes" target="_blank" rel="noopener">TA6 (6th edition) explanatory notes</a></li><li><a href="https://www.lawsociety.org.uk/topics/property/transaction-forms" target="_blank" rel="noopener">All Law Society transaction forms</a> (earlier TA6 notes, TA7 and TA10)</li></ul>' +
+      '<p class="guidance__small">Guidance only, not legal advice. Your solicitor or conveyancer will check your answers with you.</p></div></div></section>' +
       '<section class="wrap privacy"><div class="privacy__box"><div class="privacy__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div><h3>Your forms stay on your device</h3><p>“Choosing” a file only opens it inside your web browser. Nothing is uploaded, stored on a server or shared, and your answers disappear when you close or refresh the page, so download your forms before you leave.</p>' +
       '<button type="button" class="linkbtn" data-act="clear-all">Clear everything now</button></div></div></section>';
     $("#view-title").focus({ preventScroll: true });
@@ -337,6 +343,16 @@
     renderStep(true);
   }
 
+  /* Where the step guidance comes from. Our own wording: the Law Society's
+     notes are its copyright, so they are summarised and linked, not copied. */
+  function guideLine(F) {
+    if (!F.guide) return "";
+    var link = '<a href="' + esc(F.guide.url) + '" target="_blank" rel="noopener">' + (F.guide.none ? "Law Society TA forms page" : "Read the official notes") + "</a>";
+    return '<p class="plain__src">' + (F.guide.none
+      ? "Our own wording. The Law Society has not published notes for the " + esc(F.code) + "; ask your solicitor if anything is unclear. " + link + "."
+      : "Our own wording, closely following the Law Society’s " + esc(F.code) + " explanatory notes. " + link + ".") + "</p>";
+  }
+
   function renderStep(focus) {
     var F = FORMS[state.formId], s = currentStep(), a = merged(state.formId), id = state.formId;
     var sec = F.sections.filter(function (x) { return x.id === s.sec; })[0];
@@ -346,7 +362,7 @@
     $("#card").innerHTML =
       '<div class="stepcard__eyebrow"><span>' + esc(sec.title) + "</span>" + (s.num ? '<span class="qnum">Question ' + esc(s.num) + "</span>" : "") + "</div>" +
       '<h1 class="q" id="view-title" tabindex="-1">' + esc(s.title) + "</h1>" +
-      '<div class="plain">' + ICON.info + '<div><strong>In plain English</strong><p>' + esc(s.plain) + "</p></div></div>" +
+      '<div class="plain">' + ICON.info + '<div><strong>In plain English</strong><p>' + esc(s.plain) + "</p>" + guideLine(F) + "</div></div>" +
       (s.figure === "boundaries" ? boundariesFigure() : "") +
       '<div class="controls" id="controls">' + body + "</div>" +
       '<div class="nav-row"><button type="button" class="btn btn--ghost" data-act="prev">' + ICON.back + ' Back</button>' +

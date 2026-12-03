@@ -92,6 +92,14 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.1;lette
 .steps3 h3{font-size:26px;margin:8px 0}
 .steps3 p{margin:0;color:var(--muted);font-size:14.5px}
 .privacy{padding-top:20px;padding-bottom:70px}
+.guidance{padding-top:10px;padding-bottom:20px}
+.guidance__cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1000px}
+.guidance p{margin:0 0 12px;color:var(--muted);font-size:14.5px;line-height:1.6}
+.guidance a,.plain__src a{color:var(--gold);text-underline-offset:3px}
+.guidance__links{margin:0 0 12px;padding-left:18px;font-size:14.5px;color:var(--muted)}
+.guidance__links li{margin-bottom:4px}
+.guidance__small{font-size:13px!important}
+@media (max-width:760px){.guidance__cols{grid-template-columns:1fr;gap:0}}
 .privacy__box{display:flex;gap:20px;padding:26px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)}
 .privacy__icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--gold);border-radius:50%;color:var(--gold)}
 .privacy__icon svg{width:22px;height:22px}
@@ -135,6 +143,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.1;lette
 .plain svg{width:22px;height:22px;flex:none;color:var(--gold);margin-top:2px}
 .plain strong{display:block;font:500 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
 .plain p{margin:0;color:var(--paper);font-size:15.5px}
+.plain p.plain__src{margin-top:10px;font-size:12.5px;color:var(--muted)}
 .figure{margin:0 0 24px;padding:14px;border:1px solid var(--hair);border-radius:8px;max-width:420px}
 .figure svg{width:100%;height:auto}
 .figure svg *{stroke-width:1.4}

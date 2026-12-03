@@ -140,6 +140,7 @@
     id: "TA7", code: "TA7", title: "Leasehold Information Form", edition: "5th edition (2025)", file: "assets/forms/TA7.pdf", pdfName: "TA7_Leasehold_Information_Form",
     blurb: "Extra questions about the lease, service charges, landlord and building. Complete this as well as the TA6 if you own a flat or any leasehold property.",
     who: "Leasehold properties only", time: "15–25 min",
+    guide: { label: "Law Society transaction (TA) forms page", url: "https://www.lawsociety.org.uk/topics/property/transaction-forms", none: true },
     overflow: { field: "txt_12_Details", label: "12" },
     sections: S7, steps: t
   };
@@ -244,6 +245,7 @@
     id: "TA10", code: "TA10", title: "Fittings and Contents Form", edition: "3rd edition (2019)", file: "assets/forms/TA10.pdf", pdfName: "TA10_Fittings_and_Contents_Form",
     blurb: "A room-by-room list of what stays and what goes: fixtures, fittings, carpets, curtains, appliances and garden items.",
     who: "Usually requested for every sale", time: "15–30 min",
+    guide: { label: "Law Society transaction (TA) forms page", url: "https://www.lawsociety.org.uk/topics/property/transaction-forms", none: true },
     overflow: null,
     sections: S10, steps: u
   };
