@@ -529,17 +529,32 @@
   $("#reg-text").addEventListener("input", function () { $("#reg-clear").hidden = !$("#reg-text").value.trim(); });
   $("#reg-clear").addEventListener("click", function () { $("#reg-text").value = ""; reg = null; $("#reg-out").innerHTML = ""; regMsg(""); $("#reg-clear").hidden = true; $("#reg-text").focus(); });
   $("#reg-out").addEventListener("click", function (e) { if (e.target.closest("#reg-apply")) applyRegister(); });
-  $("#reg-file").addEventListener("change", function () {
-    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+  function readRegisterFile(f) {
+    if (!f) return;
+    var isText = /\.txt$/i.test(f.name) || f.type === "text/plain", isPdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
+    if (!isText && !isPdf) { regMsg("Choose the official copy as a PDF (or a .txt file of the register)."); return; }
     regMsg("Reading “" + f.name + "” in this tab…");
     f.arrayBuffer().then(function (buf) {
-      if (/\.txt$/i.test(f.name) || f.type === "text/plain") return new TextDecoder().decode(buf);
-      return pdfText(buf);
+      return isText ? new TextDecoder().decode(buf) : pdfText(buf);
     }).then(function (text) {
       if (!text.trim()) { regMsg("No text could be read from that file. If it is a scanned image, paste the register text instead."); return; }
       $("#reg-text").value = text; readRegister();
     }).catch(function () { regMsg("That file could not be read. Try copying the register text from the PDF and pasting it instead."); });
+  }
+  $("#reg-file").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; readRegisterFile(f); });
+
+  // Drag and drop: the whole register panel (including the paste box) takes a dropped PDF.
+  var regPanel = $("#reg-panel"), hasFiles = function (e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], "Files") > -1; };
+  ["dragenter", "dragover"].forEach(function (ev) { regPanel.addEventListener(ev, function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; regPanel.classList.add("is-over"); }); });
+  regPanel.addEventListener("dragleave", function (e) { if (!regPanel.contains(e.relatedTarget)) regPanel.classList.remove("is-over"); });
+  regPanel.addEventListener("drop", function (e) {
+    regPanel.classList.remove("is-over");
+    if (!hasFiles(e)) return; // dropped text still goes into the paste box as normal
+    e.preventDefault(); e.stopPropagation();
+    readRegisterFile(e.dataTransfer.files[0]);
   });
+  // A file dropped anywhere else would make the browser open it and leave the page, losing the matter details.
+  ["dragover", "drop"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); if (ev === "drop") $("#files-msg").textContent = "Drop forms on the Forms box, or a title register on the Title register box."; } }); });
 
   loadFirm(); updateRef(); renderFiles();
 

@@ -68,14 +68,14 @@
         </form>
       </section>
 
-      <section class="pf-panel" aria-labelledby="reg-h">
+      <section class="pf-panel pf-dropzone" id="reg-panel" aria-labelledby="reg-h">
         <div class="pf-panel__head"><span class="pf-num">2</span><h2 id="reg-h">Title register <span class="pf-opt">optional</span></h2></div>
-        <p class="hint pf-panel__intro">Paste the official copy, or choose its PDF, to fill the matter details from it. It is read in this tab only: nothing is uploaded or saved.</p>
+        <p class="hint pf-panel__intro">Paste the official copy, or drop or choose its PDF, to fill the matter details from it. It is read in this tab only: nothing is uploaded or saved.</p>
         <div class="pf-fields">
           <div class="field"><label class="field__label" for="reg-text">Official copy of the register</label><textarea id="reg-text" rows="6" spellcheck="false" placeholder="Paste the whole register here, from &#8216;Title number&#8217; to &#8216;End of register&#8217;"></textarea></div>
           <div class="pf-actions">
             <button type="button" class="btn btn--ghost btn--small" id="reg-read">Read the register</button>
-            <label class="linkbtn pf-filebtn" for="reg-file">Or choose the PDF<input class="sr-only" id="reg-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
+            <label class="linkbtn pf-filebtn" for="reg-file">Or choose the PDF (or drop it here)<input class="sr-only" id="reg-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
             <button type="button" class="linkbtn" id="reg-clear" hidden>Clear</button>
           </div>
           <p class="hint pf-msg" id="reg-msg" aria-live="polite"></p>
