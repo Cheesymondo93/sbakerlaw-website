@@ -33,7 +33,7 @@
     { k: "address", label: "Property address", src: "c_address" },
     { k: "postcode", label: "Property postcode", src: "c_postcode" },
     { k: "clients", label: "Client name(s)", src: "c_sellers" },
-    { k: "year", label: "Year of purchase", src: "date_owned" },
+    { k: "purchased", label: "Date of purchase", src: "date_owned" },
     { k: "reference", label: "File reference", src: "c_sol_ref" },
     { k: "firm", label: "Firm name", src: "c_sol_firm" },
     { k: "firmAddress", label: "Firm address", src: "c_sol_address" },
@@ -82,7 +82,7 @@
     { k: "address", inc: /address/, exc: /solicitor|firm|\bsol\b|agent|landlord|buyer|correspond|e ?mail|managing|company|forward/ },
     { k: "postcode", inc: /post ?code/, exc: /solicitor|firm|\bsol\b|agent|landlord|managing|company/ },
     { k: "clients", inc: /seller|vendor|client|purchaser|buyer|full ?name/, exc: /solicitor|agent|firm|sign|date|company|auth|landlord|ref|address|post ?code/ },
-    { k: "year", inc: /year|date.*(ownership|owned|purchase|acqui|bought)|(purchase|acqui).*date/, exc: /decorat|built|install|sign|birth/ }
+    { k: "purchased", inc: /date.*(ownership|owned|purchase|acqui|bought|completion)|(purchase|acqui|ownership).*date|year.*(purchase|bought|acqui)|(purchase|bought|acqui).*year/, exc: /decorat|built|install|sign|birth/ }
   ];
   function norm(s) { return String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase().trim(); }
   function guessMap(fields, start) {
@@ -114,9 +114,18 @@
     var f = firmFromInputs();
     return {
       address: $("#md-address").value.trim(), postcode: $("#md-postcode").value.trim().toUpperCase(),
-      clients: $("#md-clients").value.trim(), year: $("#md-year").value.trim(), reference: $("#md-ref").value.trim(),
+      clients: $("#md-clients").value.trim(), purchased: purchaseDate($("#md-date").value), reference: $("#md-ref").value.trim(),
       firm: f.firm, firmAddress: f.firmAddress, firmPostcode: f.firmPostcode.toUpperCase(), contact: f.contact, email: f.email
     };
+  }
+
+  /* Purchase date as DD/MM/YYYY (the TA6 format). Accepts 1/6/2015, 01-06-2015 or 01.06.2015.
+     Returns "" for anything that isn't a real date up to today. */
+  function purchaseDate(v) {
+    var m = String(v || "").trim().match(/^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{4})$/); if (!m) return "";
+    var d = +m[1], mo = +m[2], y = +m[3], dt = new Date(y, mo - 1, d);
+    if (y < 1900 || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt > new Date()) return "";
+    return (d < 10 ? "0" : "") + d + "/" + (mo < 10 ? "0" : "") + mo + "/" + y;
   }
 
   /* ---- Firm details ---- */
@@ -285,6 +294,9 @@
           var fld; try { fld = form.getTextField(name); } catch (e) { notes.push(it.label + " (field not found)"); return; }
           var multi = false; try { multi = fld.isMultiline(); } catch (e) { /* ignore */ }
           var text = multi ? v.replace(/\r\n?/g, "\n") : v.replace(/\s*\n\s*/g, ", ");
+          var meta = item.fields.filter(function (f) { return f.name === name; })[0] || {}, desc = name + " " + (meta.tip || "");
+          var yearOnly = (/year/i.test(desc) && !/date/i.test(desc)) || fld.getMaxLength() === 4;
+          if (it.k === "purchased" && yearOnly) text = text.slice(-4); // a box that only asks for the year gets the year
           if (it.k === "address" && !item.map.postcode && vals.postcode) text += (multi ? "\n" : ", ") + vals.postcode;
           if (it.k === "firmAddress" && !item.map.firmPostcode && vals.firmPostcode) text += (multi ? "\n" : ", ") + vals.firmPostcode;
           text = text.replace(/[^\x0A\x20-\x7E -ÿ‘’“”–—…€]/g, "");
@@ -331,16 +343,13 @@
   $("#matter-form").addEventListener("input", function (e) {
     if (e.target.id === "md-ref") state.refTouched = e.target.value !== defaultRef();
     if (e.target.id === "md-postcode") { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) { /* ignore */ } }
-    if (e.target.id === "md-year") {
-      var y = e.target.value.trim(), yh = $("#md-year-hint"), now = new Date().getFullYear();
-      yh.textContent = y && (!/^\d{4}$/.test(y) || +y < 1900 || +y > now) ? "Enter a four-digit year between 1900 and " + now + "." : "";
-    }
+    if (e.target.id === "md-date") { var dv = e.target.value.trim(); $("#md-date-hint").textContent = dv && !purchaseDate(dv) ? "Enter the date as DD/MM/YYYY, for example 14/06/2015. It can't be in the future." : ""; }
     updateRef(); renderFiles();
   });
   $("#md-ref-reset").addEventListener("click", function () { state.refTouched = false; updateRef(); renderFiles(); $("#md-ref").focus(); });
   $("#matter-clear").addEventListener("click", function () {
-    ["md-address", "md-postcode", "md-clients", "md-year", "md-ref"].forEach(function (i) { $("#" + i).value = ""; });
-    $("#md-year-hint").textContent = ""; state.refTouched = false; updateRef(); renderFiles(); $("#md-address").focus();
+    ["md-address", "md-postcode", "md-clients", "md-date", "md-ref"].forEach(function (i) { $("#" + i).value = ""; });
+    $("#md-date-hint").textContent = ""; state.refTouched = false; updateRef(); renderFiles(); $("#md-address").focus();
   });
   [$("#firm-form"), $("#matter-form")].forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); }); });
 
