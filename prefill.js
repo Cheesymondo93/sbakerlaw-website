@@ -543,18 +543,31 @@
   }
   $("#reg-file").addEventListener("change", function () { var f = this.files && this.files[0]; this.value = ""; readRegisterFile(f); });
 
-  // Drag and drop: the whole register panel (including the paste box) takes a dropped PDF.
-  var regPanel = $("#reg-panel"), hasFiles = function (e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], "Files") > -1; };
-  ["dragenter", "dragover"].forEach(function (ev) { regPanel.addEventListener(ev, function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; regPanel.classList.add("is-over"); }); });
+  // Drag and drop. A drag can carry the file itself ("Files") or only a link to it ("text/uri-list"):
+  // Chrome's downloads bar and a PDF open in a tab give a link, which a web page is not allowed to read.
+  var regPanel = $("#reg-panel");
+  var types = function (e) { return e.dataTransfer ? [].slice.call(e.dataTransfer.types || []) : []; };
+  var hasFiles = function (e) { return types(e).indexOf("Files") > -1; };
+  var hasLink = function (e) { var t = types(e); return !hasFiles(e) && (t.indexOf("text/uri-list") > -1 || t.indexOf("DownloadURL") > -1); };
+  var LINK_MSG = "Your browser passed a link to the file, not the file itself (this happens when dragging from the browser's downloads list or a PDF open in a tab). Drag the PDF from your Downloads folder instead, or use “Or choose the PDF”.";
+  ["dragenter", "dragover"].forEach(function (ev) { regPanel.addEventListener(ev, function (e) { if (!hasFiles(e) && !hasLink(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; regPanel.classList.add("is-over"); }); });
   regPanel.addEventListener("dragleave", function (e) { if (!regPanel.contains(e.relatedTarget)) regPanel.classList.remove("is-over"); });
   regPanel.addEventListener("drop", function (e) {
     regPanel.classList.remove("is-over");
-    if (!hasFiles(e)) return; // dropped text still goes into the paste box as normal
-    e.preventDefault(); e.stopPropagation();
-    readRegisterFile(e.dataTransfer.files[0]);
+    if (hasLink(e)) { e.preventDefault(); regMsg(LINK_MSG); return; }
+    if (!hasFiles(e)) return; // plain text still drops into the paste box as normal
+    e.preventDefault();
+    if (e.dataTransfer.files.length) readRegisterFile(e.dataTransfer.files[0]); else regMsg(LINK_MSG);
   });
-  // A file dropped anywhere else would make the browser open it and leave the page, losing the matter details.
-  ["dragover", "drop"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (hasFiles(e) && !e.defaultPrevented) { e.preventDefault(); if (ev === "drop") $("#files-msg").textContent = "Drop forms on the Forms box, or a title register on the Title register box."; } }); });
+  // Anywhere else, stop the browser opening or downloading a dropped file or link, which would leave the page.
+  var textTarget = function (e) { var t = e.target; return t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && /^(text|email)$/.test(t.type))); };
+  ["dragover", "drop"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (e.defaultPrevented || !(hasFiles(e) || hasLink(e) || !textTarget(e))) return;
+      e.preventDefault();
+      if (ev === "drop") $("#files-msg").textContent = hasLink(e) ? LINK_MSG : "Drop forms on the Forms box, or a title register on the Title register box.";
+    });
+  });
 
   loadFirm(); updateRef(); renderFiles();
 
