@@ -38,6 +38,7 @@
 .pf-remove svg{width:16px;height:16px}
 .pf-warn{display:flex;gap:10px;margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--warn);background:var(--surface);border-radius:0 6px 6px 0;font-size:14px;color:var(--paper)}
 .pf-warn svg{width:18px;height:18px;flex:none;color:var(--warn);margin-top:2px}
+.pf-warn--info{border-left-color:var(--ok);color:var(--muted)}.pf-warn--info svg{color:var(--ok)}
 
 .pf-map{margin-top:14px;border-top:1px solid var(--hair);padding-top:12px}
 .pf-map summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--gold);display:flex;align-items:center;gap:10px;list-style:none}

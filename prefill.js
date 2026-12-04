@@ -92,7 +92,7 @@
       if (map[g.k]) return;
       for (var i = 0; i < fields.length; i++) {
         var f = fields[i]; if (used[f.name] || f.readOnly) continue;
-        var nm = norm(f.name); if (NUMBERED.test(nm)) continue;
+        var nm = norm(f.name); if (NUMBERED.test(nm) || /^txt int /.test(nm)) continue; // skip question boxes and hidden case-system fields
         var hay = nm + " " + norm(f.tip);
         if (g.inc.test(hay) && !(g.exc && g.exc.test(hay))) { map[g.k] = f.name; used[f.name] = true; return; }
       }
@@ -168,11 +168,11 @@
   /* ---- Reading a chosen PDF ---- */
   function lookup(dict, name) { var P = window.PDFLib; try { return dict.lookup(P.PDFName.of(name)); } catch (e) { return undefined; } }
   function inspect(doc) {
-    var P = window.PDFLib, warnings = [], ctx = doc.context, cat = doc.catalog;
+    var P = window.PDFLib, warnings = [], cat = doc.catalog;
     var acro = lookup(cat, "AcroForm");
     var hasXfa = !!(acro && lookup(acro, "XFA"));
     var perms = lookup(cat, "Perms"), certified = !!(perms && lookup(perms, "DocMDP"));
-    var sigFlags = acro && lookup(acro, "SigFlags"), sigBits = sigFlags && sigFlags.asNumber ? sigFlags.asNumber() : 0;
+    var extended = !!(perms && lookup(perms, "UR3"));
     var form = doc.getForm(); // pdf-lib drops any XFA layer here; the AcroForm fields remain.
     var fields = [], signed = false, names = {};
     form.getFields().forEach(function (f) {
@@ -184,9 +184,11 @@
       var multi = false; try { multi = f.isMultiline(); } catch (e) { /* ignore */ }
       fields.push({ name: name, tip: tip, multi: multi, maxLen: f.getMaxLength ? f.getMaxLength() : undefined, readOnly: f.isReadOnly(), current: cur });
     });
-    void ctx;
     if (certified) warnings.push({ t: "certified", m: "This PDF is certified (it has a certifying signature that locks changes). Filling it here saves a new copy, which removes that certification. Use the copy only if the form's issuer accepts that." });
-    if (signed || (sigBits & 1)) warnings.push({ t: "signed", m: "This PDF contains a digital signature. Any change, including filling fields, invalidates it. Fill a blank, unsigned copy instead." });
+    // Only a signature field that holds a value is a real signature. Law Society forms set
+    // SigFlags and carry an empty Signature1 field, which is not signed.
+    if (extended) warnings.push({ t: "info", m: "Adobe Reader extensions are switched on in this PDF. They are removed from the filled copy so it opens without a warning; the client can still fill in and save it in Adobe Acrobat Reader." });
+    if (signed) warnings.push({ t: "signed", m: "This PDF contains a digital signature. Any change, including filling fields, invalidates it. Fill a blank, unsigned copy instead." });
     if (hasXfa) warnings.push({ t: "xfa", m: fields.length ? "This PDF also contains an XFA (Adobe LiveCycle) form layer, which browsers cannot edit. It is removed from the downloaded copy and the standard fields are filled instead. Check the result in Adobe Acrobat Reader before sending." : "This is an XFA (Adobe LiveCycle) form with no standard fillable fields, so it cannot be filled in a browser. Ask for a standard fillable PDF version of the form." });
     return { fields: fields, names: names, warnings: warnings };
   }
@@ -216,7 +218,7 @@
         var start = {}, from = {};
         var known = item.kind ? KNOWN[item.kind] || {} : {};
         Object.keys(known).forEach(function (k) { if (have[known[k]]) { start[k] = known[k]; from[k] = "known"; } });
-        var map = guessMap(info.fields, start);
+        var map = item.kind ? start : guessMap(info.fields, start); // a recognised TA form uses only its known fields
         Object.keys(map).forEach(function (k) { if (!from[k]) from[k] = "guess"; });
         item.map = map; item.from = from; item.status = "ready";
         item.open = !item.kind; // unknown forms open the mapping so it gets checked
@@ -252,7 +254,7 @@
       var head = '<div class="pf-file__head"><span class="pf-file__ico">' + ICON.file + '</span><div class="pf-file__name"><strong>' + esc(item.name) + "</strong><span>" +
         (item.status === "reading" ? "Opening…" : item.kind ? "Recognised as the Law Society " + item.kind : item.status === "ready" ? "Not a form we recognise. Check the fields below." : "") +
         "</span></div>" + '<button type="button" class="pf-remove" data-act="remove" data-file="' + item.id + '" aria-label="Remove ' + esc(item.name) + '">' + ICON.x + "</button></div>";
-      var warn = (item.warnings || []).map(function (w) { return '<p class="pf-warn">' + ICON.warn + "<span>" + esc(w.m) + "</span></p>"; }).join("");
+      var warn = (item.warnings || []).map(function (w) { return w.t === "info" ? '<p class="pf-warn pf-warn--info">' + ICON.ok + "<span>" + esc(w.m) + "</span></p>" : '<p class="pf-warn">' + ICON.warn + "<span>" + esc(w.m) + "</span></p>"; }).join("");
       if (item.status === "error") return '<article class="pf-file is-error">' + head + '<p class="pf-warn">' + ICON.warn + "<span>" + esc(item.error) + "</span></p></article>";
       if (item.status !== "ready") return '<article class="pf-file">' + head + warn + "</article>";
       var mapped = ITEMS.filter(function (it) { return item.map[it.k] && vals[it.k]; }).length;
@@ -302,13 +304,26 @@
           text = text.replace(/[^\x0A\x20-\x7E -ÿ‘’“”–—…€]/g, "");
           var ml = fld.getMaxLength(); if (ml && text.length > ml) { text = text.slice(0, ml); notes.push(it.label + " was cut to " + ml + " characters"); }
           try { fld.disableRichFormatting(); } catch (e) { /* ignore */ }
+          fld.acroField.dict.delete(P.PDFName.of("RV")); // drop any old rich-text value so viewers show the plain one
           var w = fld.acroField.getWidgets(), rect = w.length ? w[0].getRectangle() : null;
           if (rect) { try { fld.setFontSize(fitSize(font, text, rect, multi)); } catch (e) { /* keep the form's own size */ } }
-          fld.setText(text); done++;
+          fld.setText(text);
+          try { fld.updateAppearances(font); } catch (e) { /* NeedAppearances below still makes viewers draw it */ }
+          done++;
         });
-        // Keep every field live: regenerate appearances only for the fields we changed,
-        // and ask viewers to redraw them too. Nothing is flattened.
-        form.updateFieldAppearances(font);
+        // Keep every field live: appearances were redrawn above for the fields we filled only.
+        // form.updateFieldAppearances() is not used, because it also touches untouched rich-text
+        // fields (common on the TA forms) and pdf-lib cannot read those. Nothing is flattened.
+        // The filled fields now name the embedded Helvetica in their /DA, so list it in the form's
+        // default resources too, or viewers that redraw (NeedAppearances) cannot find the font.
+        if (done) {
+          var acro = form.acroForm.dict, DR = P.PDFName.of("DR"), FONT = P.PDFName.of("Font");
+          var dr = acro.lookup(DR); if (!dr) { dr = doc.context.obj({}); acro.set(DR, dr); }
+          var fonts = dr.lookup(FONT); if (!fonts) { fonts = doc.context.obj({}); dr.set(FONT, fonts); }
+          fonts.set(P.PDFName.of(font.name), font.ref);
+        }
+        var perms = doc.catalog.lookup(P.PDFName.of("Perms"));
+        if (perms && perms.get(P.PDFName.of("UR3"))) { perms.delete(P.PDFName.of("UR3")); if (!perms.keys().length) doc.catalog.delete(P.PDFName.of("Perms")); }
         form.acroForm.dict.set(P.PDFName.of("NeedAppearances"), P.PDFBool.True);
         return doc.save({ updateFieldAppearances: false }).then(function (bytes) { return { bytes: bytes, done: done }; });
       });
