@@ -9,7 +9,7 @@
 
   var D = window.ENQ_DATA;
   var form = document.getElementById("enq-form");
-  if (!D || !form) return;
+  if (!D || !form || !window.SBL_REGISTER) return;
 
   var regBox = document.getElementById("enq-register");
   var found = document.getElementById("enq-found");
@@ -32,61 +32,8 @@
   function tenure() { var r = form.querySelector("input[name=tenure]:checked"); return r ? r.value : "free"; }
   function isLease() { return tenure() !== "free"; }
 
-  /* =========================================================
-     Title register: split into registers and numbered entries
-     ========================================================= */
-  var SECTION = /(?:^|\n)[ \t]*([ABC])[ \t]*[:.\-–][ \t]*(Property|Proprietorship|Charges)[ \t]+Register/gi;
-
-  function splitEntries(letter, body) {
-    var lines = body.split("\n"), entries = [], pre = [], cur = null, last = 0;
-    lines.forEach(function (line) {
-      var m = /^\s*(\d{1,3})(?:\s+|\s*$)(.*)$/.exec(line);
-      var n = m ? parseInt(m[1], 10) : 0;
-      if (m && (cur ? n === last + 1 : n < 200)) {
-        cur = { sec: letter, n: n, text: m[2] };
-        entries.push(cur);
-        last = n;
-      } else if (cur) {
-        cur.text += " " + line.trim();
-      } else if (line.trim()) {
-        pre.push(line.trim());
-      }
-    });
-    entries.forEach(function (e) { e.text = e.text.replace(/\s+/g, " ").trim(); });
-    if (!entries.length && pre.length) entries.push({ sec: letter, n: 0, text: pre.join(" "), whole: true });
-    return { entries: entries, pre: pre.join(" ") };
-  }
-
-  function parse(text) {
-    text = String(text || "").replace(/\r\n?/g, "\n").replace(/[ \t]/g, " ");
-    var res = { titleNo: "", cls: "", owners: 0, entries: [], pre: "" };
-    if (!text.trim()) return res;
-    var t = /Title\s+number\s*:?\s*([A-Z]{0,3}\s?\d{1,8})\b/i.exec(text);
-    if (t) res.titleNo = t[1].replace(/\s/g, "").toUpperCase();
-
-    var marks = [], m;
-    SECTION.lastIndex = 0;
-    while ((m = SECTION.exec(text))) marks.push({ letter: m[1].toUpperCase(), at: m.index, end: SECTION.lastIndex });
-    if (!marks.length) {
-      var s = splitEntries("", text);
-      res.entries = s.entries; res.pre = s.pre;
-    } else {
-      marks.forEach(function (mk, i) {
-        var body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : text.length);
-        var s = splitEntries(mk.letter, body);
-        res.entries = res.entries.concat(s.entries);
-        res.pre += " " + s.pre;
-      });
-    }
-    var all = res.pre + " " + res.entries.map(function (e) { return e.text; }).join(" ");
-    var c = /title\s+(absolute|possessory|good\s+leasehold|qualified)/i.exec(all);
-    if (c) res.cls = c[1].toLowerCase().replace(/\s+/, " ");
-    res.entries.forEach(function (e) {
-      var p = /^(?:\([^)]*\)\s*)?PROPRIETORS?\s*:\s*(.+)$/i.exec(e.text);
-      if (p && e.sec !== "C") res.owners += p[1].split(/\s+of\s+/i)[0].split(/\s+and\s+|,\s*(?=[A-Z]{2,})/).filter(Boolean).length;
-    });
-    return res;
-  }
+  /* Title register parsing lives in register-parse.js, shared with the Client Form Pre-filler. */
+  var parse = window.SBL_REGISTER.parse;
 
   function refOf(e) {
     if (e.whole) return e.sec ? e.sec + " register" : "the pasted entry";
