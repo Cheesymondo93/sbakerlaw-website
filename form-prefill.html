@@ -75,7 +75,7 @@
           <div class="field"><label class="field__label" for="md-address">Property address</label><textarea id="md-address" rows="3" maxlength="300" placeholder="Flat 2, 14 Example Road&#10;Example Town"></textarea></div>
           <div class="pf-row">
             <div class="field"><label class="field__label" for="md-postcode">Postcode</label><input id="md-postcode" type="text" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="AB1 2CD"></div>
-            <div class="field"><label class="field__label" for="md-year">Year of purchase</label><input id="md-year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY"><p class="hint pf-err" id="md-year-hint" aria-live="polite"></p></div>
+            <div class="field"><label class="field__label" for="md-date">Date of purchase</label><input id="md-date" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" spellcheck="false"><p class="hint pf-err" id="md-date-hint" aria-live="polite"></p></div>
           </div>
           <div class="field"><label class="field__label" for="md-clients">Client name(s)</label><textarea id="md-clients" rows="2" maxlength="300" placeholder="One per line, lead client first"></textarea><p class="hint">The surname of the first name is used for the reference.</p></div>
           <div class="field">
@@ -107,7 +107,7 @@
       <div class="pf-notes__cols">
         <div>
           <h3>Which boxes are filled</h3>
-          <p>For the Law Society TA6, TA7 and TA10, the field names are the same ones the <a class="text-link" href="protocol-forms.html">Protocol Form Filler</a> uses: the property address and postcode, the seller's names and, on the TA6, the date of ownership and the solicitor's details. A box the form doesn't have is left out. For any other fillable PDF, the tool looks for fields whose names suggest an address, postcode, name or reference, and marks each one as a best guess for you to check.</p>
+          <p>For the Law Society TA6, TA7 and TA10, the field names are the same ones the <a class="text-link" href="protocol-forms.html">Protocol Form Filler</a> uses: the property address and postcode, the seller's names and, on the TA6, the date of ownership (as DD/MM/YYYY) and the solicitor's details. The TA7 and TA10 have no purchase date box, so it is left off those. A box the form doesn't have is left out. For any other fillable PDF, the tool looks for fields whose names suggest an address, postcode, name or reference, and marks each one as a best guess for you to check.</p>
         </div>
         <div>
           <h3>Why the fields stay editable</h3>

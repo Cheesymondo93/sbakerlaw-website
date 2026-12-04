@@ -657,6 +657,17 @@
             try { fld.setFontSize(fit.size); fld.setText(fit.text); } catch (e) { miss.push(t.f); }
           });
           form.updateFieldAppearances(font);
+          // Filled fields now name the embedded Helvetica in /DA: list it in the form's resources so
+          // viewers that redraw fields can find it. Drop Adobe Reader extensions (UR3), which any
+          // re-save breaks, so Acrobat Reader opens the copy without an "extended features" warning.
+          try {
+            var acro = form.acroForm.dict, DR = P.PDFName.of("DR"), FONT = P.PDFName.of("Font");
+            var dr = acro.lookup(DR); if (!dr) { dr = pdfDoc.context.obj({}); acro.set(DR, dr); }
+            var fdict = dr.lookup(FONT); if (!fdict) { fdict = pdfDoc.context.obj({}); dr.set(FONT, fdict); }
+            fdict.set(P.PDFName.of(font.name), font.ref);
+            var perms = pdfDoc.catalog.lookup(P.PDFName.of("Perms"));
+            if (perms && perms.get(P.PDFName.of("UR3"))) { perms.delete(P.PDFName.of("UR3")); if (!perms.keys().length) pdfDoc.catalog.delete(P.PDFName.of("Perms")); }
+          } catch (e) { /* keep the file as filled */ }
           if (cont.length) addContinuation(pdfDoc, font, bold, F, a, cont);
           return pdfDoc.save().then(function (bytes) { return { bytes: bytes, cont: cont.length, miss: miss }; });
         });
