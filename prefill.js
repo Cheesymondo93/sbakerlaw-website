@@ -39,7 +39,8 @@
     { k: "firmAddress", label: "Firm address", src: "c_sol_address" },
     { k: "firmPostcode", label: "Firm postcode", src: "c_sol_postcode" },
     { k: "contact", label: "Contact name", src: "c_sol_contact" },
-    { k: "email", label: "Firm email", src: "c_sol_email" }
+    { k: "email", label: "Firm email", src: "c_sol_email" },
+    { k: "titleNo", label: "Title number", src: "-" }
   ];
 
   function knownMaps() {
@@ -61,6 +62,18 @@
   }
   var KNOWN = knownMaps();
 
+  /* "What is your role in the sale?" tick boxes, read from the Protocol Form Filler's TA6 data. */
+  var ROLE_LABELS = { seller: "Seller(s)", exec: "Executor(s)/Administrator(s)", att: "Attorney(s)", trustee: "Trustee(s)" };
+  function roleBoxes() {
+    var out = {}, FORMS = window.PF_FORMS || {};
+    Object.keys(FORMS).forEach(function (id) {
+      (FORMS[id].steps || []).forEach(function (s) { (s.controls || []).forEach(function (c) { if (c.key === "role" && c.options) { out[id] = {}; c.options.forEach(function (o) { if (o.f) out[id][o.v] = o.f; }); } }); });
+    });
+    return out;
+  }
+  var ROLE_BOXES = roleBoxes();
+  function chosenRoles() { return [].slice.call(document.querySelectorAll('input[name="role"]:checked')).map(function (i) { return i.value; }); }
+
   /* Same check the Protocol Form Filler uses to recognise a TA form. */
   function detectForm(names) {
     if (names.chk_Role_seller) return "TA6";
@@ -75,6 +88,7 @@
   var GUESS = [
     { k: "firmAddress", inc: /(solicitor|firm|conveyancer|\bsol\b).*address|address.*(solicitor|firm|conveyancer)/ },
     { k: "firmPostcode", inc: /(solicitor|firm|conveyancer|\bsol\b).*post ?code|post ?code.*(solicitor|firm|conveyancer)/ },
+    { k: "titleNo", inc: /title ?(number|no\b)/, exc: /edition/ },
     { k: "email", inc: /e ?mail/, exc: /buyer|seller|client|agent|landlord/ },
     { k: "contact", inc: /contact|fee ?earner|handler/, exc: /e ?mail|phone|tel\b|number/ },
     { k: "reference", inc: /\bref\b|reference|\bref /, exc: /uprn|title|council|registry|company/ },
@@ -115,7 +129,8 @@
     return {
       address: $("#md-address").value.trim(), postcode: $("#md-postcode").value.trim().toUpperCase(),
       clients: $("#md-clients").value.trim(), purchased: purchaseDate($("#md-date").value), reference: $("#md-ref").value.trim(),
-      firm: f.firm, firmAddress: f.firmAddress, firmPostcode: f.firmPostcode.toUpperCase(), contact: f.contact, email: f.email
+      firm: f.firm, firmAddress: f.firmAddress, firmPostcode: f.firmPostcode.toUpperCase(), contact: f.contact, email: f.email,
+      titleNo: $("#md-title").value.trim().toUpperCase().replace(/\s+/g, "")
     };
   }
 
@@ -221,6 +236,8 @@
         var map = item.kind ? start : guessMap(info.fields, start); // a recognised TA form uses only its known fields
         Object.keys(map).forEach(function (k) { if (!from[k]) from[k] = "guess"; });
         item.map = map; item.from = from; item.status = "ready";
+        item.roles = {}; var rb = item.kind ? ROLE_BOXES[item.kind] || {} : {};
+        Object.keys(rb).forEach(function (r) { if (info.names[rb[r]]) item.roles[r] = rb[r]; });
         item.open = !item.kind; // unknown forms open the mapping so it gets checked
         renderFiles();
       }).catch(function () {
@@ -243,11 +260,21 @@
         '<td><label class="sr-only" for="map-' + item.id + "-" + it.k + '">PDF field for ' + esc(it.label) + "</label>" +
         '<select id="map-' + item.id + "-" + it.k + '" data-file="' + item.id + '" data-key="' + it.k + '">' + opts + "</select>" + tag +
         (cur ? '<div class="pf-cur">Already says “' + esc(preview(cur)) + "”. This will be replaced.</div>" : "") + "</td></tr>";
-    }).join("");
+    }).join("") + roleRow(item);
   }
+  function roleRow(item) {
+    var roles = chosenRoles(), boxes = item.roles || {};
+    var label = roles.length ? roles.map(function (r) { return ROLE_LABELS[r]; }).join(", ") : "none chosen";
+    var cell = Object.keys(boxes).length
+      ? (roles.length ? "Ticks " + esc(roles.map(function (r) { return boxes[r]; }).filter(Boolean).join(", ")) + " and clears the other role boxes" : "Role boxes are left as they are") + '<span class="pf-tag pf-tag--ok">known field</span>'
+      : 'This form has no role boxes<span class="pf-tag">not on this form</span>';
+    return '<tr><th scope="row">Role in the sale<div class="pf-val">' + esc(label) + "</div></th><td>" + cell + "</td></tr>";
+  }
+  function roleCount(item) { return item.roles && Object.keys(item.roles).length && chosenRoles().length ? 1 : 0; }
   function renderFiles() {
     var box = $("#file-list"), vals = values(), clear = $("#files-clear");
     if (clear) clear.hidden = !state.files.length;
+    tenureHint();
     $("#files-count").textContent = state.files.length + " of " + MAX_FILES;
     if (!state.files.length) { box.innerHTML = ""; return; }
     box.innerHTML = state.files.map(function (item) {
@@ -257,7 +284,7 @@
       var warn = (item.warnings || []).map(function (w) { return w.t === "info" ? '<p class="pf-warn pf-warn--info">' + ICON.ok + "<span>" + esc(w.m) + "</span></p>" : '<p class="pf-warn">' + ICON.warn + "<span>" + esc(w.m) + "</span></p>"; }).join("");
       if (item.status === "error") return '<article class="pf-file is-error">' + head + '<p class="pf-warn">' + ICON.warn + "<span>" + esc(item.error) + "</span></p></article>";
       if (item.status !== "ready") return '<article class="pf-file">' + head + warn + "</article>";
-      var mapped = ITEMS.filter(function (it) { return item.map[it.k] && vals[it.k]; }).length;
+      var mapped = ITEMS.filter(function (it) { return item.map[it.k] && vals[it.k]; }).length + roleCount(item);
       var body = '<details class="pf-map"' + (item.open ? " open" : "") + ' data-file="' + item.id + '"><summary>Check which field each detail goes into <span class="pf-map__n">' + mapped + " to fill</span></summary>" +
         '<table class="pf-table"><thead><tr><th scope="col">Detail</th><th scope="col">Field in this PDF</th></tr></thead><tbody>' + mappingRows(item, vals) + "</tbody></table></details>";
       var dl = '<div class="pf-dl"><button type="button" class="btn btn--gold" data-act="download" data-file="' + item.id + '"' + (mapped ? "" : " disabled") + ">" + ICON.down + "<span>Download filled " + esc(item.kind || "PDF") + "</span></button>" +
@@ -311,6 +338,12 @@
           try { fld.updateAppearances(font); } catch (e) { /* NeedAppearances below still makes viewers draw it */ }
           done++;
         });
+        // TA6 "What is your role in the sale?": tick the chosen boxes and clear the others.
+        var roles = chosenRoles(), boxes = item.roles || {};
+        if (roles.length) Object.keys(boxes).forEach(function (r) {
+          var cb; try { cb = form.getCheckBox(boxes[r]); } catch (e) { return; }
+          if (roles.indexOf(r) > -1) { if (!cb.isChecked()) cb.check(); done++; } else if (cb.isChecked()) cb.uncheck();
+        });
         // Keep every field live: appearances were redrawn above for the fields we filled only.
         // form.updateFieldAppearances() is not used, because it also touches untouched rich-text
         // fields (common on the TA forms) and pdf-lib cannot read those. Nothing is flattened.
@@ -339,6 +372,101 @@
     }).then(function () { if (btn) btn.disabled = false; });
   }
 
+  /* ---- Tenure: suggest the TA7 for a leasehold title ---- */
+  function tenureHint() {
+    var t = $("#md-tenure").value, box = $("#files-tenure"), kinds = state.files.map(function (f) { return f.kind; });
+    var m = "";
+    if (t === "leasehold" && kinds.indexOf("TA7") < 0) m = "The title is leasehold, so the client will usually need the TA7 Leasehold Information Form as well.";
+    if (t === "freehold" && kinds.indexOf("TA7") > -1) m = "The title is freehold, so the TA7 is not usually needed (unless the property is a long leasehold house or there is a separate lease).";
+    box.hidden = !m; box.innerHTML = m ? ICON.ok + "<span>" + esc(m) + "</span>" : "";
+  }
+
+  /* ---------------------------------------------------------
+     Title register: paste or PDF, read in this tab only, then
+     checked and edited by the user before anything is copied.
+     --------------------------------------------------------- */
+  var REG = window.SBL_REGISTER, reg = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = "assets/js/pdf.min.js";
+      sc.onload = function () { if (!window.pdfjsLib) { rej(new Error("PDF reader missing")); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc = "assets/js/pdf.worker.min.js"; res(window.pdfjsLib); };
+      sc.onerror = function () { rej(new Error("PDF reader could not load")); };
+      document.head.appendChild(sc);
+    });
+  }
+  function pdfText(buf) {
+    return loadPdfJs().then(function (lib) {
+      return lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true }).promise;
+    }).then(function (pdf) {
+      var pages = [];
+      for (var i = 1; i <= pdf.numPages; i++) pages.push(pdf.getPage(i).then(function (pg) { return pg.getTextContent(); }));
+      return Promise.all(pages).then(function (cs) {
+        pdf.destroy();
+        return cs.map(function (c) {
+          var out = "", lastY = null;
+          c.items.forEach(function (it) {
+            if (!("str" in it)) return;
+            var y = it.transform ? Math.round(it.transform[5]) : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !/\n$/.test(out)) out += "\n";
+            out += it.str; if (it.hasEOL) out += "\n";
+            lastY = y;
+          });
+          return out;
+        }).join("\n");
+      });
+    });
+  }
+  function regMsg(t) { $("#reg-msg").textContent = t || ""; }
+  function readRegister() {
+    var text = $("#reg-text").value;
+    $("#reg-clear").hidden = !text.trim();
+    if (!text.trim()) { reg = null; $("#reg-out").innerHTML = ""; regMsg("Paste the register, or choose its PDF, first."); return; }
+    if (!REG) { regMsg("The register reader could not be loaded. Please refresh the page."); return; }
+    reg = REG.summary(text);
+    var found = reg.address || reg.proprietors.length || reg.titleNo || reg.tenure;
+    if (!found) { $("#reg-out").innerHTML = ""; regMsg("Nothing recognisable was found. Check that the whole register was pasted, including the A and B registers."); return; }
+    regMsg(""); renderRegister();
+  }
+  function srcNote(ref, extra) { return '<span class="pf-src">' + (ref ? "From entry " + esc(ref) + (extra ? ". " + esc(extra) : "") : extra ? esc(extra) : "Not found in the register") + "</span>"; }
+  function renderRegister() {
+    var r = reg, rows = [];
+    var lines = function (a) { return String(a || "").split(/\s*,\s*/).filter(Boolean).join("\n"); };
+    var row = function (k, label, control, note, has) {
+      rows.push('<tr><td><input type="checkbox" id="ru-' + k + '" data-use="' + k + '"' + (has ? " checked" : "") + ' aria-label="Use the ' + esc(label.toLowerCase()) + '"></td><th scope="row"><label for="rv-' + k + '">' + esc(label) + "</label>" + note + "</th><td>" + control + "</td></tr>");
+    };
+    row("address", "Property address", '<textarea id="rv-address" rows="3">' + esc(lines(r.address)) + "</textarea>", srcNote(r.refs.address), !!r.address);
+    row("postcode", "Postcode", '<input type="text" id="rv-postcode" maxlength="8" value="' + esc(r.postcode) + '">', srcNote(r.postcode && r.refs.address), !!r.postcode);
+    row("clients", "Client name(s)", '<textarea id="rv-clients" rows="3">' + esc(r.proprietors.join("\n")) + "</textarea>", srcNote(r.refs.proprietors, r.proprietors.length ? "The registered proprietors; check against your ID records." : ""), !!r.proprietors.length);
+    var dateNote = r.ownedFromSource === "price paid" ? "The date in the price paid entry." : r.ownedFromSource === "registered" ? "The date the proprietor was registered. Completion is usually a little earlier, so check the completion statement." : "";
+    row("date", "Date of purchase", '<input type="text" id="rv-date" maxlength="10" placeholder="DD/MM/YYYY" value="' + esc(r.ownedFrom) + '">', srcNote(r.refs.ownedFrom, dateNote), !!r.ownedFrom);
+    row("title", "Title number", '<input type="text" id="rv-title" maxlength="12" value="' + esc(r.titleNo) + '">', srcNote(r.titleNo ? "the header" : "").replace("From entry the header", "From the register header"), !!r.titleNo);
+    row("tenure", "Tenure", '<select id="rv-tenure" class="pf-select"><option value="">Not found</option><option value="freehold"' + (r.tenure === "freehold" ? " selected" : "") + '>Freehold</option><option value="leasehold"' + (r.tenure === "leasehold" ? " selected" : "") + ">Leasehold</option></select>", srcNote(r.refs.tenure), !!r.tenure);
+    var sum = [r.titleNo && "Title " + r.titleNo, r.tenure && r.tenure.charAt(0).toUpperCase() + r.tenure.slice(1), r.cls && "Title " + r.cls].filter(Boolean).join(" · ");
+    var lease = "";
+    if (r.lease) {
+      var L = r.lease, dl = [["Date", L.date], ["Term", L.term], ["Rent", L.rent], ["Parties", L.parties]].filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("");
+      lease = '<div class="pf-lease"><h3>Short particulars of the lease (entry ' + esc(r.refs.lease || "A") + ")</h3><dl>" + dl + "</dl><p>The TA7 has no boxes for these, so they are shown for your checks and are not copied into a form. Check the full lease for the ground rent, service charge and any restrictions on sale.</p></div>";
+    }
+    $("#reg-out").innerHTML = (sum ? '<p class="pf-reg__sum">' + esc(sum) + "</p>" : "") +
+      '<p class="hint">Check and correct these before using them. Only ticked rows are copied into the matter details.</p>' +
+      '<table class="pf-table"><thead><tr><th scope="col"><span class="sr-only">Use</span></th><th scope="col">Detail</th><th scope="col">Found in the register</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>" + lease +
+      '<div class="pf-actions pf-reg__go"><button type="button" class="btn btn--gold btn--small" id="reg-apply">Use the ticked details</button></div>';
+  }
+  function applyRegister() {
+    var use = function (k) { var c = $("#ru-" + k); return c && c.checked; }, v = function (id) { return $("#" + id).value.trim(); };
+    var n = 0;
+    if (use("address")) { $("#md-address").value = v("rv-address"); n++; }
+    if (use("postcode")) { $("#md-postcode").value = v("rv-postcode").toUpperCase(); n++; }
+    if (use("clients")) { $("#md-clients").value = v("rv-clients"); state.refTouched = false; n++; }
+    if (use("date")) { $("#md-date").value = v("rv-date"); $("#md-date-hint").textContent = v("rv-date") && !purchaseDate(v("rv-date")) ? "Enter the date as DD/MM/YYYY, for example 14/06/2015. It can't be in the future." : ""; n++; }
+    if (use("title")) { $("#md-title").value = v("rv-title").toUpperCase(); n++; }
+    if (use("tenure")) { $("#md-tenure").value = v("rv-tenure"); n++; }
+    updateRef(); renderFiles();
+    regMsg(n ? n + " detail" + (n === 1 ? " was" : "s were") + " copied into This matter. Check them there before downloading." : "Nothing was ticked, so nothing was copied.");
+    if (n) $("#matter-h").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
   /* ---- Theme ---- */
   function applyTheme(t) {
     document.documentElement.setAttribute("data-theme", t);
@@ -357,13 +485,14 @@
   });
   $("#matter-form").addEventListener("input", function (e) {
     if (e.target.id === "md-ref") state.refTouched = e.target.value !== defaultRef();
-    if (e.target.id === "md-postcode") { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) { /* ignore */ } }
+    if (e.target.id === "md-postcode" || e.target.id === "md-title") { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) { /* ignore */ } }
     if (e.target.id === "md-date") { var dv = e.target.value.trim(); $("#md-date-hint").textContent = dv && !purchaseDate(dv) ? "Enter the date as DD/MM/YYYY, for example 14/06/2015. It can't be in the future." : ""; }
     updateRef(); renderFiles();
   });
   $("#md-ref-reset").addEventListener("click", function () { state.refTouched = false; updateRef(); renderFiles(); $("#md-ref").focus(); });
   $("#matter-clear").addEventListener("click", function () {
-    ["md-address", "md-postcode", "md-clients", "md-date", "md-ref"].forEach(function (i) { $("#" + i).value = ""; });
+    ["md-address", "md-postcode", "md-clients", "md-date", "md-ref", "md-title", "md-tenure"].forEach(function (i) { $("#" + i).value = ""; });
+    document.querySelectorAll('input[name="role"]').forEach(function (i) { i.checked = i.value === "seller"; });
     $("#md-date-hint").textContent = ""; state.refTouched = false; updateRef(); renderFiles(); $("#md-address").focus();
   });
   [$("#firm-form"), $("#matter-form")].forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); }); });
@@ -396,8 +525,24 @@
     var item = state.files.filter(function (f) { return f.id === +d.getAttribute("data-file"); })[0]; if (item) item.open = d.open;
   }, true);
 
+  $("#reg-read").addEventListener("click", readRegister);
+  $("#reg-text").addEventListener("input", function () { $("#reg-clear").hidden = !$("#reg-text").value.trim(); });
+  $("#reg-clear").addEventListener("click", function () { $("#reg-text").value = ""; reg = null; $("#reg-out").innerHTML = ""; regMsg(""); $("#reg-clear").hidden = true; $("#reg-text").focus(); });
+  $("#reg-out").addEventListener("click", function (e) { if (e.target.closest("#reg-apply")) applyRegister(); });
+  $("#reg-file").addEventListener("change", function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    regMsg("Reading “" + f.name + "” in this tab…");
+    f.arrayBuffer().then(function (buf) {
+      if (/\.txt$/i.test(f.name) || f.type === "text/plain") return new TextDecoder().decode(buf);
+      return pdfText(buf);
+    }).then(function (text) {
+      if (!text.trim()) { regMsg("No text could be read from that file. If it is a scanned image, paste the register text instead."); return; }
+      $("#reg-text").value = text; readRegister();
+    }).catch(function () { regMsg("That file could not be read. Try copying the register text from the PDF and pasting it instead."); });
+  });
+
   loadFirm(); updateRef(); renderFiles();
 
   /* hook for automated tests */
-  window.__PFF = { state: state, values: values, guessMap: guessMap, KNOWN: KNOWN, surname: surname, download: download };
+  window.__PFF = { reg: function () { return reg; }, state: state, values: values, guessMap: guessMap, KNOWN: KNOWN, surname: surname, download: download };
 })();
