@@ -1,6 +1,6 @@
 /* =========================================================
    Question data: TA7 Leasehold Information Form (5th ed., 2025)
-   and TA10 Fittings and Contents Form (3rd ed., 2019)
+   and TA10 Fittings and Contents Form (3rd ed., 2013)
    ========================================================= */
 (function (root) {
   "use strict";
@@ -242,7 +242,7 @@
   u.push(sec10("t11", "11", "s12", "Other items", "Anything else that is included or excluded, or that you are offering for sale, that has not already been covered. Leave this blank if there is nothing to add.", fo));
 
   FORMS.TA10 = {
-    id: "TA10", code: "TA10", title: "Fittings and Contents Form", edition: "3rd edition (2019)", file: "assets/forms/TA10.pdf", pdfName: "TA10_Fittings_and_Contents_Form",
+    id: "TA10", code: "TA10", title: "Fittings and Contents Form", edition: "3rd edition (2013)", file: "assets/forms/TA10.pdf", pdfName: "TA10_Fittings_and_Contents_Form",
     blurb: "A room-by-room list of what stays and what goes: fixtures, fittings, carpets, curtains, appliances and garden items.",
     who: "Usually requested for every sale", time: "15–30 min",
     guide: { label: "Law Society transaction (TA) forms page", url: "https://www.lawsociety.org.uk/topics/property/transaction-forms", none: true },

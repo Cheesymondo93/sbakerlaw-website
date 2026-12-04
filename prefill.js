@@ -1,0 +1,379 @@
+/* =========================================================
+   S Baker Law | Client form pre-filler
+   Fills the first section of fillable PDFs (TA6, TA7, TA10 or
+   any other AcroForm) with the matter and firm details, without
+   flattening. Runs entirely in the browser: the page's security
+   policy blocks network connections, and nothing is uploaded.
+   ========================================================= */
+(function () {
+  "use strict";
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var lsSet = function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  var lsDel = function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } };
+
+  var LS_THEME = "sbl_theme", LS_FIRM = "sbl_prefill_firm", MAX_FILES = 3;
+
+  var ICON = {
+    file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+
+  /* ---------------------------------------------------------
+     What can be filled. "src" is the key the Protocol Form Filler
+     uses for the same answer, so the TA field names are read from
+     forms-data-*.js rather than copied here.
+     --------------------------------------------------------- */
+  var ITEMS = [
+    { k: "address", label: "Property address", src: "c_address" },
+    { k: "postcode", label: "Property postcode", src: "c_postcode" },
+    { k: "clients", label: "Client name(s)", src: "c_sellers" },
+    { k: "year", label: "Year of purchase", src: "date_owned" },
+    { k: "reference", label: "File reference", src: "c_sol_ref" },
+    { k: "firm", label: "Firm name", src: "c_sol_firm" },
+    { k: "firmAddress", label: "Firm address", src: "c_sol_address" },
+    { k: "firmPostcode", label: "Firm postcode", src: "c_sol_postcode" },
+    { k: "contact", label: "Contact name", src: "c_sol_contact" },
+    { k: "email", label: "Firm email", src: "c_sol_email" }
+  ];
+
+  function knownMaps() {
+    var out = {}, FORMS = window.PF_FORMS || {};
+    Object.keys(FORMS).forEach(function (id) {
+      var m = {};
+      (function walk(cs) {
+        cs.forEach(function (c) {
+          if (c.kind === "group") { walk(c.controls); return; }
+          var it = ITEMS.filter(function (i) { return i.src === c.key; })[0];
+          if (!it || m[it.k]) return;
+          var f = typeof c.field === "string" ? c.field : (c.field && c.field.fieldBy ? c.field.fieldBy[id] : null);
+          if (f) m[it.k] = f;
+        });
+      })((FORMS[id].steps || []).reduce(function (a, s) { return a.concat(s.controls || []); }, []));
+      out[id] = m;
+    });
+    return out;
+  }
+  var KNOWN = knownMaps();
+
+  /* Same check the Protocol Form Filler uses to recognise a TA form. */
+  function detectForm(names) {
+    if (names.chk_Role_seller) return "TA6";
+    if (names.txt_3_1_Landlord_name) return "TA7";
+    if (names.txt_other_items1) return "TA10";
+    return null;
+  }
+
+  /* Fallback for forms we don't know: match likely field names (and tooltips).
+     Order matters: the most specific patterns claim their field first. */
+  var NUMBERED = /^(?:txt |num |chk |)\d+(?: \d+)* /; // question-numbered fields belong to later sections
+  var GUESS = [
+    { k: "firmAddress", inc: /(solicitor|firm|conveyancer|\bsol\b).*address|address.*(solicitor|firm|conveyancer)/ },
+    { k: "firmPostcode", inc: /(solicitor|firm|conveyancer|\bsol\b).*post ?code|post ?code.*(solicitor|firm|conveyancer)/ },
+    { k: "email", inc: /e ?mail/, exc: /buyer|seller|client|agent|landlord/ },
+    { k: "contact", inc: /contact|fee ?earner|handler/, exc: /e ?mail|phone|tel\b|number/ },
+    { k: "reference", inc: /\bref\b|reference|\bref /, exc: /uprn|title|council|registry|company/ },
+    { k: "firm", inc: /solicitor|firm|conveyancer/, exc: /address|post ?code|e ?mail|ref|contact|tel|phone|\bdx\b/ },
+    { k: "address", inc: /address/, exc: /solicitor|firm|\bsol\b|agent|landlord|buyer|correspond|e ?mail|managing|company|forward/ },
+    { k: "postcode", inc: /post ?code/, exc: /solicitor|firm|\bsol\b|agent|landlord|managing|company/ },
+    { k: "clients", inc: /seller|vendor|client|purchaser|buyer|full ?name/, exc: /solicitor|agent|firm|sign|date|company|auth|landlord|ref|address|post ?code/ },
+    { k: "year", inc: /year|date.*(ownership|owned|purchase|acqui|bought)|(purchase|acqui).*date/, exc: /decorat|built|install|sign|birth/ }
+  ];
+  function norm(s) { return String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[^A-Za-z0-9]+/g, " ").toLowerCase().trim(); }
+  function guessMap(fields, start) {
+    var map = Object.assign({}, start), used = {};
+    Object.keys(map).forEach(function (k) { if (map[k]) used[map[k]] = true; });
+    GUESS.forEach(function (g) {
+      if (map[g.k]) return;
+      for (var i = 0; i < fields.length; i++) {
+        var f = fields[i]; if (used[f.name] || f.readOnly) continue;
+        var nm = norm(f.name); if (NUMBERED.test(nm)) continue;
+        var hay = nm + " " + norm(f.tip);
+        if (g.inc.test(hay) && !(g.exc && g.exc.test(hay))) { map[g.k] = f.name; used[f.name] = true; return; }
+      }
+    });
+    return map;
+  }
+
+  /* ---------------------------------------------------------
+     State. Firm details are kept in localStorage only when the user
+     presses Save. Matter details and files live in memory only.
+     --------------------------------------------------------- */
+  var state = { files: [], seq: 0, refTouched: false };
+
+  function firmFromInputs() {
+    var o = {}; ["firm", "firmAddress", "firmPostcode", "contact", "email", "prefix"].forEach(function (k) { var el = $("#fd-" + k); o[k] = el ? el.value.trim() : ""; });
+    return o;
+  }
+  function values() {
+    var f = firmFromInputs();
+    return {
+      address: $("#md-address").value.trim(), postcode: $("#md-postcode").value.trim().toUpperCase(),
+      clients: $("#md-clients").value.trim(), year: $("#md-year").value.trim(), reference: $("#md-ref").value.trim(),
+      firm: f.firm, firmAddress: f.firmAddress, firmPostcode: f.firmPostcode.toUpperCase(), contact: f.contact, email: f.email
+    };
+  }
+
+  /* ---- Firm details ---- */
+  function loadFirm() {
+    var raw = lsGet(LS_FIRM), o = null;
+    try { o = raw ? JSON.parse(raw) : null; } catch (e) { o = null; }
+    if (o) Object.keys(o).forEach(function (k) { var el = $("#fd-" + k); if (el && typeof o[k] === "string") el.value = o[k]; });
+    firmStatus(o ? "Saved details loaded from this browser." : "Not saved yet. These details stay in this browser only.");
+  }
+  function firmStatus(t) { var s = $("#fd-status"); if (s) s.textContent = t; }
+  function saveFirm() {
+    var o = firmFromInputs();
+    if (lsSet(LS_FIRM, JSON.stringify(o))) firmStatus("Saved in this browser on this device at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".");
+    else firmStatus("This browser would not let the page save (private browsing can block it). The details will still be used until you close the page.");
+    updateRef(); renderFiles();
+  }
+  function forgetFirm() {
+    lsDel(LS_FIRM);
+    ["firm", "firmAddress", "firmPostcode", "contact", "email", "prefix"].forEach(function (k) { var el = $("#fd-" + k); if (el) el.value = ""; });
+    firmStatus("Removed from this browser.");
+    updateRef(); renderFiles();
+  }
+
+  /* ---- Reference: prefix + lead client's surname, until the user edits it ---- */
+  function surname(clients) {
+    var first = String(clients || "").split(/\n/)[0].split(/\s+(?:and|&)\s+|,|;/i)[0].trim();
+    var words = first.replace(/\s*\((.*?)\)\s*/g, " ").split(/\s+/).filter(Boolean);
+    var last = words.length ? words[words.length - 1] : "";
+    return last.replace(/[^A-Za-zÀ-ɏ'\-]/g, "");
+  }
+  function defaultRef() { var p = ($("#fd-prefix").value || "").trim(), s = surname($("#md-clients").value); return s ? p + s : (p || ""); }
+  function updateRef() {
+    var el = $("#md-ref"), d = defaultRef(), reset = $("#md-ref-reset");
+    if (!state.refTouched) el.value = d;
+    if (reset) reset.hidden = !state.refTouched || el.value === d;
+    var hint = $("#md-ref-hint");
+    if (hint) hint.textContent = state.refTouched ? "Edited by you. It will not change when the names change." : (d ? "Filled in from your prefix and the lead client's surname. Type over it to change it." : "Your saved prefix plus the lead client's surname will appear here.");
+  }
+
+  /* ---- Reading a chosen PDF ---- */
+  function lookup(dict, name) { var P = window.PDFLib; try { return dict.lookup(P.PDFName.of(name)); } catch (e) { return undefined; } }
+  function inspect(doc) {
+    var P = window.PDFLib, warnings = [], ctx = doc.context, cat = doc.catalog;
+    var acro = lookup(cat, "AcroForm");
+    var hasXfa = !!(acro && lookup(acro, "XFA"));
+    var perms = lookup(cat, "Perms"), certified = !!(perms && lookup(perms, "DocMDP"));
+    var sigFlags = acro && lookup(acro, "SigFlags"), sigBits = sigFlags && sigFlags.asNumber ? sigFlags.asNumber() : 0;
+    var form = doc.getForm(); // pdf-lib drops any XFA layer here; the AcroForm fields remain.
+    var fields = [], signed = false, names = {};
+    form.getFields().forEach(function (f) {
+      var name = f.getName(); names[name] = true;
+      if (f instanceof P.PDFSignature) { if (f.acroField.dict.get(P.PDFName.of("V"))) signed = true; return; }
+      if (!(f instanceof P.PDFTextField)) return;
+      var tip = ""; try { var tu = f.acroField.dict.lookup(P.PDFName.of("TU")); if (tu && tu.decodeText) tip = tu.decodeText(); } catch (e) { /* none */ }
+      var cur = ""; try { cur = f.getText() || ""; } catch (e) { /* rich text */ }
+      var multi = false; try { multi = f.isMultiline(); } catch (e) { /* ignore */ }
+      fields.push({ name: name, tip: tip, multi: multi, maxLen: f.getMaxLength ? f.getMaxLength() : undefined, readOnly: f.isReadOnly(), current: cur });
+    });
+    void ctx;
+    if (certified) warnings.push({ t: "certified", m: "This PDF is certified (it has a certifying signature that locks changes). Filling it here saves a new copy, which removes that certification. Use the copy only if the form's issuer accepts that." });
+    if (signed || (sigBits & 1)) warnings.push({ t: "signed", m: "This PDF contains a digital signature. Any change, including filling fields, invalidates it. Fill a blank, unsigned copy instead." });
+    if (hasXfa) warnings.push({ t: "xfa", m: fields.length ? "This PDF also contains an XFA (Adobe LiveCycle) form layer, which browsers cannot edit. It is removed from the downloaded copy and the standard fields are filled instead. Check the result in Adobe Acrobat Reader before sending." : "This is an XFA (Adobe LiveCycle) form with no standard fillable fields, so it cannot be filled in a browser. Ask for a standard fillable PDF version of the form." });
+    return { fields: fields, names: names, warnings: warnings };
+  }
+
+  function addFiles(list) {
+    var P = window.PDFLib, msg = $("#files-msg");
+    msg.textContent = "";
+    if (!P) { msg.textContent = "The PDF library could not be loaded. Please refresh the page and try again."; return; }
+    var room = MAX_FILES - state.files.length, chosen = [].slice.call(list || []);
+    var pdfs = chosen.filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === "application/pdf"; });
+    if (pdfs.length < chosen.length) msg.textContent = "Only PDF files can be filled. ";
+    if (room <= 0) { msg.textContent += "You already have " + MAX_FILES + " forms open. Remove one, or clear them, to add another."; return; }
+    if (pdfs.length > room) msg.textContent += "Only " + MAX_FILES + " forms can be open at once, so the first " + room + " of your selection " + (room === 1 ? "was" : "were") + " added.";
+    pdfs.slice(0, room).forEach(function (file) {
+      var item = { id: ++state.seq, name: file.name, status: "reading" };
+      state.files.push(item); renderFiles();
+      file.arrayBuffer().then(function (buf) {
+        item.bytes = buf.slice(0);
+        return P.PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false });
+      }).then(function (doc) {
+        if (doc.isEncrypted) { item.status = "error"; item.error = "This PDF is password-protected or has security settings, so it cannot be filled in the browser. Ask for an unsecured copy, or remove the security in Adobe Acrobat first."; renderFiles(); return; }
+        var info = inspect(doc);
+        item.fields = info.fields; item.warnings = info.warnings;
+        item.kind = detectForm(info.names);
+        if (!info.fields.length) { item.status = info.warnings.length ? "warn-only" : "error"; if (!info.warnings.length) item.error = "This PDF has no fillable text fields, so there is nothing to fill without flattening it. The PDF Combiner & Editor can add text to it instead."; renderFiles(); return; }
+        var have = {}; info.fields.forEach(function (f) { have[f.name] = true; });
+        var start = {}, from = {};
+        var known = item.kind ? KNOWN[item.kind] || {} : {};
+        Object.keys(known).forEach(function (k) { if (have[known[k]]) { start[k] = known[k]; from[k] = "known"; } });
+        var map = guessMap(info.fields, start);
+        Object.keys(map).forEach(function (k) { if (!from[k]) from[k] = "guess"; });
+        item.map = map; item.from = from; item.status = "ready";
+        item.open = !item.kind; // unknown forms open the mapping so it gets checked
+        renderFiles();
+      }).catch(function () {
+        item.status = "error"; item.error = "That PDF could not be opened. It may be damaged or not a PDF.";
+        renderFiles();
+      });
+    });
+  }
+
+  /* ---- Rendering the file cards ---- */
+  function fieldLabel(f) { var t = f.tip && norm(f.tip) !== norm(f.name) ? " (" + f.tip.slice(0, 60) + (f.tip.length > 60 ? "…" : "") + ")" : ""; return f.name + t; }
+  function preview(v) { v = String(v || "").replace(/\s*\n\s*/g, ", "); return v.length > 48 ? v.slice(0, 47) + "…" : v; }
+  function mappingRows(item, vals) {
+    return ITEMS.map(function (it) {
+      var sel = item.map[it.k] || "", from = item.from[it.k];
+      var opts = '<option value="">Leave blank</option>' + item.fields.map(function (f) { return '<option value="' + esc(f.name) + '"' + (f.name === sel ? " selected" : "") + ">" + esc(fieldLabel(f)) + "</option>"; }).join("");
+      var tag = !sel ? '<span class="pf-tag">not found</span>' : from === "known" ? '<span class="pf-tag pf-tag--ok">known field</span>' : from === "user" ? '<span class="pf-tag pf-tag--ok">your choice</span>' : '<span class="pf-tag pf-tag--guess">best guess</span>';
+      var cur = sel ? (item.fields.filter(function (f) { return f.name === sel; })[0] || {}).current : "";
+      return "<tr><th scope=\"row\">" + esc(it.label) + "<div class=\"pf-val\">" + (vals[it.k] ? esc(preview(vals[it.k])) : "<em>no value entered</em>") + "</div></th>" +
+        '<td><label class="sr-only" for="map-' + item.id + "-" + it.k + '">PDF field for ' + esc(it.label) + "</label>" +
+        '<select id="map-' + item.id + "-" + it.k + '" data-file="' + item.id + '" data-key="' + it.k + '">' + opts + "</select>" + tag +
+        (cur ? '<div class="pf-cur">Already says “' + esc(preview(cur)) + "”. This will be replaced.</div>" : "") + "</td></tr>";
+    }).join("");
+  }
+  function renderFiles() {
+    var box = $("#file-list"), vals = values(), clear = $("#files-clear");
+    if (clear) clear.hidden = !state.files.length;
+    $("#files-count").textContent = state.files.length + " of " + MAX_FILES;
+    if (!state.files.length) { box.innerHTML = ""; return; }
+    box.innerHTML = state.files.map(function (item) {
+      var head = '<div class="pf-file__head"><span class="pf-file__ico">' + ICON.file + '</span><div class="pf-file__name"><strong>' + esc(item.name) + "</strong><span>" +
+        (item.status === "reading" ? "Opening…" : item.kind ? "Recognised as the Law Society " + item.kind : item.status === "ready" ? "Not a form we recognise. Check the fields below." : "") +
+        "</span></div>" + '<button type="button" class="pf-remove" data-act="remove" data-file="' + item.id + '" aria-label="Remove ' + esc(item.name) + '">' + ICON.x + "</button></div>";
+      var warn = (item.warnings || []).map(function (w) { return '<p class="pf-warn">' + ICON.warn + "<span>" + esc(w.m) + "</span></p>"; }).join("");
+      if (item.status === "error") return '<article class="pf-file is-error">' + head + '<p class="pf-warn">' + ICON.warn + "<span>" + esc(item.error) + "</span></p></article>";
+      if (item.status !== "ready") return '<article class="pf-file">' + head + warn + "</article>";
+      var mapped = ITEMS.filter(function (it) { return item.map[it.k] && vals[it.k]; }).length;
+      var body = '<details class="pf-map"' + (item.open ? " open" : "") + ' data-file="' + item.id + '"><summary>Check which field each detail goes into <span class="pf-map__n">' + mapped + " to fill</span></summary>" +
+        '<table class="pf-table"><thead><tr><th scope="col">Detail</th><th scope="col">Field in this PDF</th></tr></thead><tbody>' + mappingRows(item, vals) + "</tbody></table></details>";
+      var dl = '<div class="pf-dl"><button type="button" class="btn btn--gold" data-act="download" data-file="' + item.id + '"' + (mapped ? "" : " disabled") + ">" + ICON.down + "<span>Download filled " + esc(item.kind || "PDF") + "</span></button>" +
+        '<p class="pf-dl__msg" id="dl-msg-' + item.id + '" aria-live="polite">' + (mapped ? "" : "Enter the matter details above, or choose fields below, to fill this form.") + "</p></div>";
+      return '<article class="pf-file">' + head + warn + body + dl + "</article>";
+    }).join("");
+  }
+
+  /* ---- Filling and downloading ---- */
+  /* A sensible size: at most 10pt, smaller only when the text would not fit the box.
+     (Forms that leave the size on "auto" would otherwise blow short text up to fill the box.) */
+  function wrapCount(font, text, s, w) {
+    return text.split("\n").reduce(function (n, para) {
+      var line = "", c = 1;
+      para.split(/\s+/).forEach(function (word) { var t = line ? line + " " + word : word; if (line && font.widthOfTextAtSize(t, s) > w) { c++; line = word; } else line = t; });
+      return n + c;
+    }, 0);
+  }
+  function fitSize(font, text, rect, multi) {
+    var s = 10, w = rect.width - 4, h = rect.height - 4;
+    if (!multi) { while (s > 6 && font.widthOfTextAtSize(text, s) > w) s -= 0.5; return Math.min(s, Math.max(h * 0.75, 6)); }
+    while (s > 6 && wrapCount(font, text, s, w) * s * 1.2 > h) s -= 0.5;
+    return s;
+  }
+  function download(id) {
+    var item = state.files.filter(function (f) { return f.id === id; })[0]; if (!item) return;
+    var P = window.PDFLib, vals = values(), msg = $("#dl-msg-" + id), btn = document.querySelector('[data-act="download"][data-file="' + id + '"]');
+    if (btn) btn.disabled = true;
+    msg.textContent = "Filling…";
+    var notes = [];
+    P.PDFDocument.load(item.bytes.slice(0), { ignoreEncryption: true, updateMetadata: false }).then(function (doc) {
+      return doc.embedFont(P.StandardFonts.Helvetica).then(function (font) {
+        var form = doc.getForm(), done = 0;
+        ITEMS.forEach(function (it) {
+          var name = item.map[it.k], v = vals[it.k]; if (!name || !v) return;
+          var fld; try { fld = form.getTextField(name); } catch (e) { notes.push(it.label + " (field not found)"); return; }
+          var multi = false; try { multi = fld.isMultiline(); } catch (e) { /* ignore */ }
+          var text = multi ? v.replace(/\r\n?/g, "\n") : v.replace(/\s*\n\s*/g, ", ");
+          if (it.k === "address" && !item.map.postcode && vals.postcode) text += (multi ? "\n" : ", ") + vals.postcode;
+          if (it.k === "firmAddress" && !item.map.firmPostcode && vals.firmPostcode) text += (multi ? "\n" : ", ") + vals.firmPostcode;
+          text = text.replace(/[^\x0A\x20-\x7E -ÿ‘’“”–—…€]/g, "");
+          var ml = fld.getMaxLength(); if (ml && text.length > ml) { text = text.slice(0, ml); notes.push(it.label + " was cut to " + ml + " characters"); }
+          try { fld.disableRichFormatting(); } catch (e) { /* ignore */ }
+          var w = fld.acroField.getWidgets(), rect = w.length ? w[0].getRectangle() : null;
+          if (rect) { try { fld.setFontSize(fitSize(font, text, rect, multi)); } catch (e) { /* keep the form's own size */ } }
+          fld.setText(text); done++;
+        });
+        // Keep every field live: regenerate appearances only for the fields we changed,
+        // and ask viewers to redraw them too. Nothing is flattened.
+        form.updateFieldAppearances(font);
+        form.acroForm.dict.set(P.PDFName.of("NeedAppearances"), P.PDFBool.True);
+        return doc.save({ updateFieldAppearances: false }).then(function (bytes) { return { bytes: bytes, done: done }; });
+      });
+    }).then(function (r) {
+      var ref = (vals.reference || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_").replace(/^-+|-+$/g, "");
+      var base = item.name.replace(/\.pdf$/i, ""), name = base + (ref ? "_" + ref : "_prefilled") + ".pdf";
+      var url = URL.createObjectURL(new Blob([r.bytes], { type: "application/pdf" })), a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      msg.textContent = "Downloaded “" + name + "” with " + r.done + " field" + (r.done === 1 ? "" : "s") + " filled. The fields are still editable." + (notes.length ? " Note: " + notes.join("; ") + "." : "");
+    }).catch(function (err) {
+      msg.textContent = "Sorry, that form could not be filled (" + (err && err.message ? err.message : "error") + "). The original file is unchanged.";
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
+  /* ---- Theme ---- */
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#f5f2ea" : "#050505");
+    var b = $("#theme-toggle"); if (b) { b.setAttribute("aria-pressed", String(t === "light")); b.setAttribute("aria-label", t === "light" ? "Switch to dark mode" : "Switch to light mode"); }
+  }
+  applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+  $("#theme-toggle").addEventListener("click", function () { var t = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light"; lsSet(LS_THEME, t); applyTheme(t); });
+
+  /* ---- Wiring ---- */
+  $("#fd-save").addEventListener("click", saveFirm);
+  $("#fd-forget").addEventListener("click", forgetFirm);
+  $("#firm-form").addEventListener("input", function (e) {
+    if (e.target.id === "fd-firmPostcode") { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) { /* ignore */ } }
+    updateRef(); renderFiles();
+  });
+  $("#matter-form").addEventListener("input", function (e) {
+    if (e.target.id === "md-ref") state.refTouched = e.target.value !== defaultRef();
+    if (e.target.id === "md-postcode") { var p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(p, p); } catch (x) { /* ignore */ } }
+    if (e.target.id === "md-year") {
+      var y = e.target.value.trim(), yh = $("#md-year-hint"), now = new Date().getFullYear();
+      yh.textContent = y && (!/^\d{4}$/.test(y) || +y < 1900 || +y > now) ? "Enter a four-digit year between 1900 and " + now + "." : "";
+    }
+    updateRef(); renderFiles();
+  });
+  $("#md-ref-reset").addEventListener("click", function () { state.refTouched = false; updateRef(); renderFiles(); $("#md-ref").focus(); });
+  $("#matter-clear").addEventListener("click", function () {
+    ["md-address", "md-postcode", "md-clients", "md-year", "md-ref"].forEach(function (i) { $("#" + i).value = ""; });
+    $("#md-year-hint").textContent = ""; state.refTouched = false; updateRef(); renderFiles(); $("#md-address").focus();
+  });
+  [$("#firm-form"), $("#matter-form")].forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); }); });
+
+  var input = $("#pdf-input"), drop = $("#drop");
+  input.addEventListener("change", function () { addFiles(input.files); input.value = ""; });
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("is-over"); }); });
+  drop.addEventListener("drop", function (e) { if (e.dataTransfer) addFiles(e.dataTransfer.files); });
+  $("#files-clear").addEventListener("click", function () { state.files = []; $("#files-msg").textContent = ""; renderFiles(); });
+
+  var list = $("#file-list");
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var id = +b.getAttribute("data-file");
+    if (b.getAttribute("data-act") === "remove") { state.files = state.files.filter(function (f) { return f.id !== id; }); $("#files-msg").textContent = ""; renderFiles(); }
+    if (b.getAttribute("data-act") === "download") download(id);
+  });
+  list.addEventListener("change", function (e) {
+    var s = e.target; if (s.tagName !== "SELECT") return;
+    var item = state.files.filter(function (f) { return f.id === +s.getAttribute("data-file"); })[0]; if (!item) return;
+    var k = s.getAttribute("data-key"), v = s.value;
+    if (v) Object.keys(item.map).forEach(function (o) { if (o !== k && item.map[o] === v) { item.map[o] = ""; item.from[o] = "user"; } });
+    item.map[k] = v; item.from[k] = "user"; item.open = true;
+    renderFiles();
+    var again = document.getElementById(s.id); if (again) again.focus();
+  });
+  list.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains("pf-map")) return;
+    var item = state.files.filter(function (f) { return f.id === +d.getAttribute("data-file"); })[0]; if (item) item.open = d.open;
+  }, true);
+
+  loadFirm(); updateRef(); renderFiles();
+
+  /* hook for automated tests */
+  window.__PFF = { state: state, values: values, guessMap: guessMap, KNOWN: KNOWN, surname: surname, download: download };
+})();
