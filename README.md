@@ -15,6 +15,7 @@ Small, practical tools for residential conveyancing files in England and Wales, 
 | `protocol-forms.html` | Takes the TA6, TA7 or TA10 one plain-English question at a time, then fills in the PDF. |
 | `form-prefill.html` | Fills the opening section of the TA forms (or any fillable PDF) from one set of matter details. |
 | `enquiries.html` | Builds pre-contract enquiries from suggested wording, with an optional title register check. |
+| `title-extractor.html` | Pulls the title number, official copy date and time, proprietors, address, lease date, local authority and charges out of an official copy, each ready to copy into a contract. |
 | `budget-calculator.html` | Works out the cost of a sale, purchase or both, including SDLT and the HMLR fee. |
 | `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. |
 

@@ -2,6 +2,12 @@
   "_comment": "What's new on this site. The newest entry that has not expired is shown in the home page pill; if none is left, the pill stays hidden. Dates are YYYY-MM-DD. 'expires' and 'link' are optional. Only add entries that are true of this site.",
   "entries": [
     {
+      "date": "2026-12-08",
+      "tag": "New tool",
+      "text": "Title Register Extractor: copy the details a contract needs straight from the official copy.",
+      "link": "title-extractor.html"
+    },
+    {
       "date": "2026-12-04",
       "tag": "New tool",
       "text": "Client Form Pre-filler: fill in the first section of the TA forms in one go.",
