@@ -13,9 +13,7 @@
   <meta property="og:url" content="https://sbakerlaw.co.uk/">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23050505'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23c9a45c' stroke-width='2'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='24' fill='%23f1ede4' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" as="image" href="assets/bg/mustache-mug.jpg">
 </head>
@@ -44,15 +42,6 @@
 
       <nav id="site-nav" class="nav" aria-label="Primary">
         <a href="#tools" class="is-current" data-scroll>Tools</a>
-        <div class="nav__drop">
-          <button class="nav__drop-btn" aria-expanded="false" aria-controls="ref-menu">Reference</button>
-          <ul id="ref-menu" class="nav__drop-panel">
-            <li><a class="is-soon" aria-disabled="true">HMLR Turnaround Monitor <span class="soon">Coming soon</span></a></li>
-            <li><a class="is-soon" aria-disabled="true">LLC1 Migration Tracker <span class="soon">Coming soon</span></a></li>
-            <li><a class="is-soon" aria-disabled="true">Search Validity Cheat-Sheet <span class="soon">Coming soon</span></a></li>
-            <li><a class="is-soon" aria-disabled="true">Bank Holiday Calendar <span class="soon">Coming soon</span></a></li>
-          </ul>
-        </div>
         <a href="about.html">About</a>
         <span class="nav__contact">
           <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
@@ -63,10 +52,10 @@
   </header>
 
   <main id="main" class="wrap main">
-    <a class="alert" id="alert-pill" href="#tools" aria-live="polite">
+    <a class="alert" id="alert-pill" href="#tools" aria-live="polite" hidden>
       <span class="alert__dot" aria-hidden="true"></span>
       <span class="alert__tag" id="alert-tag">Update</span>
-      <span class="alert__text" id="alert-text">Checking for the latest fee and registry notices…</span>
+      <span class="alert__text" id="alert-text"></span>
     </a>
 
     <h1 class="sr-only">S Baker Law: conveyancing utilities</h1>
@@ -80,10 +69,11 @@
         <li><a href="protocol-forms.html" data-hint="A guided questionnaire that completes the Law Society property forms locally and produces a print-ready PDF."><span class="menu__label">Protocol Form Filler</span></a></li>
         <li><a href="form-prefill.html" data-hint="Enter the property, client and firm details once, add up to three fillable forms such as the TA6, TA7 and TA10, and download each with the first section filled in. The fields stay editable. Nothing is uploaded."><span class="menu__label">Client Form Pre-filler</span></a></li>
         <li><a href="enquiries.html" data-hint="Answer a few questions about the contract pack, optionally paste in the title register, and draft tailored pre-contract enquiries from suggested wording. Nothing is uploaded."><span class="menu__label">Suggested Enquiries</span></a></li>
+        <li><a href="title-extractor.html" data-hint="Paste the official copy of the register or open its PDF, and copy out the title number, the official copy date and time, the proprietors, the address, the lease date, the local authority and each charge for the contract. Nothing is uploaded."><span class="menu__label">Title Register Extractor</span></a></li>
         <li><a href="budget-calculator.html" data-hint="Budget a sale, a purchase or both: net proceeds after redemption and agent's fees, Stamp Duty Land Tax, HM Land Registry fees and the cash needed to complete."><span class="menu__label">Transaction Budget Calculator</span></a></li>
         <li><a href="pdf-merger.html" data-hint="Merge, reorder, split, fill in and annotate PDF packs entirely in your browser. Nothing is uploaded."><span class="menu__label">PDF Combiner &amp; Editor</span></a></li>
       </ul>
-      <p class="menu__hint" id="menu-hint" aria-live="polite">Nine small tools for everyday property files.</p>
+      <p class="menu__hint" id="menu-hint" aria-live="polite">Ten small tools for everyday property files.</p>
     </nav>
   </main>
 
@@ -94,7 +84,7 @@
         100% Client-Side • Zero Files Uploaded
       </span>
       <span class="dot" aria-hidden="true">•</span>
-      <a href="about.html">About S Baker Law &amp; Architecture</a>
+      <a href="about.html">About this site</a>
       <span class="dot" aria-hidden="true">•</span>
       <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
       <span class="footer__note">Personal portfolio, not a law firm. Not regulated by the SRA. Illustrative only, not legal advice.</span>

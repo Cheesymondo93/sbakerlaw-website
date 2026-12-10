@@ -1,6 +1,7 @@
 /* =========================================================
    S Baker Law | Title register reader
-   Shared by Suggested Enquiries and the Client Form Pre-filler.
+   Shared by Suggested Enquiries, the Client Form Pre-filler and the
+   Title Register Extractor.
    Pure text parsing in the browser: nothing is sent or stored.
    ========================================================= */
 (function (root) {
@@ -16,7 +17,10 @@
     lines.forEach(function (line) {
       var m = /^\s*(\d{1,3})(?:\s+|\s*$)(.*)$/.exec(line);
       var n = m ? parseInt(m[1], 10) : 0;
-      if (m && (cur ? n === last + 1 : n < 200)) {
+      // A wrapped address can put the next number at the start of a line ("…and being Flat 1,\n2 High Street").
+      // When the entry so far stops mid-phrase (on a comma or a word such as "being" or "of"), keep reading it.
+      var follows = cur && n === last + 1 && (/^\s*\(/.test(m[2]) || !/(?:,|\b(?:being|of|at|and|as|to|the|on|from|by|with|in))$/i.test(cur.text.trim()));
+      if (m && (cur ? follows : n < 200)) {
         cur = { sec: letter, n: n, text: m[2] };
         entries.push(cur);
         last = n;
@@ -81,7 +85,7 @@
   }
 
   /* Registers print names in capitals: "JOHN O'NEILL" becomes "John O'Neill". Mixed case is left alone. */
-  var KEEP = { LLP: 1, PLC: 1, UK: 1, LTD: 0, II: 1, III: 1 };
+  var KEEP = { LLP: 1, PLC: 1, UK: 1, LTD: 0, II: 1, III: 1, HSBC: 1, TSB: 1, RBS: 1, NRAM: 1, BM: 1, UCB: 1, NHBC: 1, FRN: 1 };
   function nameCase(s) {
     s = String(s || "").replace(/\s+/g, " ").trim();
     return s.split(" ").map(function (w) {
@@ -99,7 +103,7 @@
     while (rest) {
       var of = rest.search(/\s+of\s+/i), head = of < 0 ? rest : rest.slice(0, of);
       head.split(/\s+and\s+|\s*,\s*(?=[A-Z\[])/).forEach(function (n) {
-        n = n.replace(/\((?:Co\.?\s*Regn\.?|company|registered)[^)]*\)/ig, "").replace(/\s+/g, " ").trim();
+        n = n.replace(/\((?:Scot\.?\s*)?(?:Co\.?\s*Regn\.?|company|registered|FRN|incorporated)[^)]*\)/ig, "").replace(/\s+/g, " ").trim();
         if (n) names.push(nameCase(n));
       });
       if (of < 0) break;
@@ -156,5 +160,5 @@
     return out;
   }
 
-  root.SBL_REGISTER = { parse: parse, splitEntries: splitEntries, summary: summary, toDate: toDate, nameCase: nameCase };
+  root.SBL_REGISTER = { parse: parse, splitEntries: splitEntries, summary: summary, toDate: toDate, nameCase: nameCase, proprietorNames: proprietorNames };
 })(window);

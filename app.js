@@ -17,8 +17,7 @@
       // { src: "assets/bg/desk-setup.jpg" }
     ],
     slideInterval: 10000,
-    changelogUrl: "changelog.json",
-    fallbackAlert: { tag: "Notice", text: "HMLR continues migrating council LLC1 searches. Check each authority before ordering.", link: "#tools" }
+    changelogUrl: "changelog.json"
   };
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -317,6 +316,8 @@
   if (pill) {
     var tagEl = document.getElementById("alert-tag"), textEl = document.getElementById("alert-text");
     var render = function (e) {
+      if (!e) { pill.hidden = true; return; }
+      pill.hidden = false;
       tagEl.textContent = e.tag || "Update"; textEl.textContent = e.text || "";
       pill.setAttribute("href", e.link || "#tools");
     };
@@ -328,9 +329,9 @@
         var list = Array.isArray(d) ? d : (d.entries || []), today = new Date().toISOString().slice(0, 10);
         var live = list.filter(function (e) { return e && e.text && (!e.expires || e.expires >= today); })
                        .sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
-        render(live[0] || CONFIG.fallbackAlert);
+        render(live[0]);
       })
-      .catch(function () { render(CONFIG.fallbackAlert); })
+      .catch(function () { render(null); })
       .then(function () { clearTimeout(to); });
   }
 
