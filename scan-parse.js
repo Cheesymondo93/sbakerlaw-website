@@ -112,6 +112,11 @@
 
   /* ---------- names ---------- */
   var TITLES = /^(mr|mrs|ms|miss|mx|dr|rev|revd|reverend|sir|dame|lady|lord|prof|professor|master)\.?$/i;
+  // "JP" -> "J. P.": capitals, a full stop after each and a space between
+  function fmtIni(s) {
+    var l = String(s || "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4).split("");
+    return l.map(function (c) { return c + "."; }).join(" ");
+  }
   function initialsOf(words) {
     return words.map(function (w) { var c = w.replace(/[^A-Za-z]/g, ""); return c ? c[0].toUpperCase() : ""; }).join("");
   }
@@ -151,6 +156,7 @@
         var ini = "";
         if (inis[i]) ini = inis[i].value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4);
         else if (fores[i]) ini = initialsOf(clean(fores[i].value).split(" ").filter(function (x) { return !TITLES.test(x); }));
+        ini = fmtIni(ini);
         ppl.push({ sur: sur, ini: ini, how: "label", iniHow: ini ? "label" : "" });
       });
       return ppl;
@@ -159,7 +165,7 @@
     names.forEach(function (n) {
       splitNames(n.value).forEach(function (one) {
         var p = parseName(one);
-        if (p && ppl.length < 4) ppl.push({ sur: p.sur, ini: p.ini, how: "label", iniHow: p.ini ? "label" : "" });
+        if (p && ppl.length < 4) ppl.push({ sur: p.sur, ini: fmtIni(p.ini), how: "label", iniHow: p.ini ? "label" : "" });
       });
     });
     // "Smith and Jones" style: a shared surname written once ("John and Jane Smith")
@@ -274,7 +280,7 @@
 
   var api = {
     MATTER: MATTER, DEFAULT_TYPES: DEFAULT_TYPES, DEFAULT_FROM: DEFAULT_FROM,
-    customLayout: customLayout, readForm: readForm, parseName: parseName, findAll: findAll,
+    customLayout: customLayout, readForm: readForm, fmtIni: fmtIni, parseName: parseName, findAll: findAll,
     toTSV: toTSV, toHTML: toHTML, cell: cell, STOPS: STOPS
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
