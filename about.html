@@ -42,6 +42,12 @@
 
       <nav id="site-nav" class="nav" aria-label="Primary">
         <a href="./#tools">Tools</a>
+        <div class="nav__drop">
+          <button class="nav__drop-btn" aria-expanded="false" aria-controls="res-menu">Resources</button>
+          <ul id="res-menu" class="nav__drop-panel">
+            <li><a href="call-log.html">Daily Call Log</a></li>
+          </ul>
+        </div>
         <a href="about.html" class="is-current" aria-current="page">About</a>
         <span class="nav__contact">
           <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
@@ -82,7 +88,7 @@
       <p>It taught me how quickly a firm's name can be misused to target clients, how much the early evidence matters, and how much easier a response is when you know exactly who to report to. It also shaped how I think about data on this site: the less a tool collects, the less there is to misuse.</p>
 
       <h2 id="architecture">About the website</h2>
-      <p>Every calculator, checklist generator, protocol form filler and the PDF merger runs <strong>entirely inside your own browser</strong>. There is no back-end database and no file upload, so the documents you open, the answers you type and the figures you enter stay on your device. Most tools forget everything when you close the page. Two keep a little in your own browser so you don't have to type it again: the file checklist keeps your progress, and the form pre-filler keeps your firm's details if you choose to save them. Both can be cleared from the page.</p>
+      <p>Every calculator, checklist generator, protocol form filler and the PDF merger runs <strong>entirely inside your own browser</strong>. There is no back-end database and no file upload, so the documents you open, the answers you type and the figures you enter stay on your device. Most tools forget everything when you close the page. A few keep a little in your own browser so you don't have to type it again: the file checklist keeps your progress, the form pre-filler keeps your firm's details if you choose to save them, and the daily call log keeps the day's calls and its settings for as long as you choose. Each can be cleared from its page.</p>
       <ul class="facts">
         <li><b>0</b><span>files or personal answers sent to a server</span></li>
         <li><b>0</b><span>tracking or advertising cookies</span></li>
