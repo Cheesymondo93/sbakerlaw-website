@@ -479,9 +479,10 @@
     layout.columns.forEach(function (c) { (c.labels || []).forEach(function (l) { if (allLabels.indexOf(l) < 0) allLabels.push(l); }); });
     var area = function (hit) {
       var l = lines[hit.line], h = Math.max(0.012, l.y1 - l.y0);
-      var a = { page: l.page, x0: Math.max(0, l.x0 - 0.01), y0: Math.max(0, l.y0 - h * 1.1), x1: 0.97, y1: Math.min(1, l.y1 + h * 1.7), label: hit.label };
+      // about three lines above and four below, so the writing is seen with what is around it
+      var a = { page: l.page, x0: Math.max(0, l.x0 - 0.02), y0: Math.max(0, l.y0 - h * 4), x1: 0.98, y1: Math.min(1, l.y1 + h * 5), fy0: l.y0, fy1: l.y1, label: hit.label };
       var nx = lines[hit.line + 1];
-      if (hit.from === "next" && nx && nx.page === l.page) a.y1 = Math.min(1, Math.max(a.y1, nx.y1 + h * 0.4));
+      if (hit.from === "next" && nx && nx.page === l.page) { a.y1 = Math.min(1, Math.max(a.y1, nx.y1 + h * 2)); a.fy1 = nx.y1; }
       return a;
     };
     var hits = function (labels) { return findAll(ls, labels, allLabels, true); };
