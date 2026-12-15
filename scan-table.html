@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="steps.css">
-  <link rel="stylesheet" href="scantable.css?v=20261215c">
+  <link rel="stylesheet" href="scantable.css?v=20261215e">
 </head>
 <body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -126,18 +126,23 @@
       <div class="st-bar">
         <button type="button" class="f-btn f-btn--gold st-copy" id="st-copy">Copy table for Excel</button>
         <label class="f-check st-heads"><input type="checkbox" id="st-heads"> Include the column headings</label>
+        <label class="f-check st-heads"><input type="checkbox" id="st-pop-on"> Show where each field is on the page</label>
         <span class="st-bar__grow"></span>
         <span class="st-count" id="st-count"></span>
         <button type="button" class="f-btn" id="st-add">Add a row</button>
         <button type="button" class="f-btn st-danger" id="st-clear">Clear the table</button>
       </div>
-      <p class="st-key"><span class="st-key__miss">Not read</span><span class="st-key__guess">Found elsewhere on the page</span><span class="st-key__fixed">Corrected by you</span>Click a row to see its page underneath.</p>
+      <p class="st-key"><span class="st-key__miss">Not read</span><span class="st-key__guess">Found elsewhere on the page</span><span class="st-key__fixed">Corrected by you</span>Clicking a cell shows that part of the page just above it.</p>
       <div class="st-table-wrap">
         <table class="st-table" id="st-table">
           <caption class="sr-only">One row for each form read from the scan</caption>
           <thead id="st-thead"></thead>
           <tbody id="st-rows"></tbody>
         </table>
+      </div>
+      <div class="st-pop" id="st-pop" hidden aria-hidden="true">
+        <canvas id="st-pop-canvas"></canvas>
+        <p class="st-pop__cap" id="st-pop-cap"></p>
       </div>
       <datalist id="st-dl-types"></datalist>
       <datalist id="st-dl-from"></datalist>
@@ -173,7 +178,7 @@
         <div>
           <h3 class="page-h3">Reading the scan</h3>
           <p>Each page of the PDF is drawn in your browser and its text read with Tesseract, an open-source text recogniser that this site serves itself. A PDF that already holds text, such as one saved from Word, is read directly instead, which is quicker and exact.</p>
-          <p>Typed and clearly printed forms read well. Handwriting is often misread or missed, and a tick in a box cannot be read at all, so those cells need filling in by hand.</p>
+          <p>Typed and clearly printed forms read well. Handwriting is often misread or missed, and a tick in a box cannot be read at all, so those cells need filling in by hand. To make that quicker, clicking a cell pops up the part of the page where its answer should be, found from the printed label beside it, or from another page of the same batch when the label could not be read.</p>
         </div>
         <div>
           <h3 class="page-h3">Filling the columns</h3>
@@ -205,7 +210,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
-  <script src="scan-parse.js?v=20261215d" defer></script>
-  <script src="scantable.js?v=20261215c" defer></script>
+  <script src="scan-parse.js?v=20261215e" defer></script>
+  <script src="scantable.js?v=20261215e" defer></script>
 </body>
 </html>
