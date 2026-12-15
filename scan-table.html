@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="steps.css">
-  <link rel="stylesheet" href="scantable.css?v=20261215a">
+  <link rel="stylesheet" href="scantable.css?v=20261215c">
 </head>
 <body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -131,7 +131,7 @@
         <button type="button" class="f-btn" id="st-add">Add a row</button>
         <button type="button" class="f-btn st-danger" id="st-clear">Clear the table</button>
       </div>
-      <p class="st-key"><span class="st-key__miss">Not read</span><span class="st-key__guess">Found elsewhere on the page</span>Click a row to see its page underneath.</p>
+      <p class="st-key"><span class="st-key__miss">Not read</span><span class="st-key__guess">Found elsewhere on the page</span><span class="st-key__fixed">Corrected by you</span>Click a row to see its page underneath.</p>
       <div class="st-table-wrap">
         <table class="st-table" id="st-table">
           <caption class="sr-only">One row for each form read from the scan</caption>
@@ -153,6 +153,18 @@
           <ol class="st-lines" id="st-lines"></ol>
         </div>
       </div>
+
+      <details class="st-report" id="st-report">
+        <summary>Anonymised report, to help improve this page</summary>
+        <p>Correct the table first: type the right value into a cell, or click a line of the page's text to use it. The report then records which cells you changed, what kind of value was right and which line of the page it sits on, so the page can be taught to look in the right place. Send it back with a note of anything else that should have been found.</p>
+        <p>Every value is swapped for a placeholder such as <span class="st-mono">[Surname 1]</span>, and any word that is not ordinary form wording, such as a name, address, number or firm name, becomes <span class="st-mono">[text]</span>. Corrections are described by their shape only (<span class="st-mono">Xxxxx</span> for a five-letter name), apart from Type of Case and FROM, which come from your own lists. It is built in this tab and only goes anywhere if you paste it.</p>
+        <p class="st-report__warn">Read it through before sending. A name written where a form label would normally be might not be caught.</p>
+        <label class="f-field">
+          <span class="f-label">Report</span>
+          <textarea id="st-report-text" rows="14" readonly spellcheck="false"></textarea>
+        </label>
+        <button type="button" class="f-btn" id="st-report-copy">Copy the report</button>
+      </details>
     </section>
 
     <section class="fee__notes" aria-labelledby="notes-h">
@@ -171,7 +183,7 @@
         <div>
           <h3 class="page-h3">Your data</h3>
           <p>There is no server behind this page. The scan, the pages and the text read from them stay in this tab and are gone when you clear the table or close it. The page's security settings stop it from sending anything, and only your choice of form and your lists are saved in this browser.</p>
-          <p>Copying puts the table on your clipboard as tab-separated text, which Excel splits into columns when pasted. Matter opening forms hold personal data, so keep to your firm's rules on where the spreadsheet is saved.</p>
+          <p>Copying puts the table on your clipboard as tab-separated text, which Excel splits into columns when pasted. The anonymised report below the table is also built in this tab, and only leaves it if you copy and paste it yourself. Matter opening forms hold personal data, so keep to your firm's rules on where the spreadsheet is saved.</p>
         </div>
       </div>
     </section>
@@ -193,7 +205,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
-  <script src="scan-parse.js?v=20261215b" defer></script>
-  <script src="scantable.js?v=20261215a" defer></script>
+  <script src="scan-parse.js?v=20261215c" defer></script>
+  <script src="scantable.js?v=20261215c" defer></script>
 </body>
 </html>

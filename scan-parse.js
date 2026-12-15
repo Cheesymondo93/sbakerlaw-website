@@ -278,10 +278,165 @@
     return h + "</table>";
   }
 
+
+  /* =========================================================
+     Anonymised report. Built only from what the user chooses to
+     copy. Keeps the layout of each page and where the right answer
+     sat on it; anything that is not ordinary form wording is hidden.
+     ========================================================= */
+  var VERSION = "2026-12-15b";
+  var FORM_WORDS = ("a an and or of the to for by in on at as is be if any all no yes not none n/a na tick box boxes please " +
+    "client clients party parties applicant applicants buyer buyers seller sellers purchaser purchasers vendor vendors " +
+    "matter matters opening open new form details detail information info section part page office use only internal " +
+    "mr mrs ms miss mx dr rev title titles forename forenames first middle given christian last family surname surnames name names full initial initials " +
+    "type types case cases work nature department dept description regarding re from referred referral referrer introduced source branch " +
+    "fee earner supervisor partner responsible authorised approved signed signature date dated reference ref our your no number numbers " +
+    "address addresses property postcode post code telephone tel phone mobile home work email e-mail contact correspondence " +
+    "date birth dob occupation ni national insurance id identity checked verified aml risk conflict search searches " +
+    "sale purchase sale/purchase remortgage transfer equity lease extension leasehold freehold conveyancing conv probate estate wills will lpa " +
+    "price value amount estimate quote quoted funding lender mortgage deposit cost costs vat disbursements " +
+    "1 2 3 4 one two three four second first other joint sole").split(" ");
+
+  function vocab(layout, lists) {
+    var v = {};
+    var add = function (s) { String(s || "").toLowerCase().split(/[\s\-\/]+/).forEach(function (w) { w = w.replace(/[^a-z0-9]/g, ""); if (w) v[w] = 1; }); };
+    FORM_WORDS.forEach(add); STOPS.forEach(add);
+    layout.columns.forEach(function (c) { add(c.head); (c.labels || []).forEach(add); });
+    return v;
+  }
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  // "Smith-Jones" -> "Xxxxx-Xxxxx": how a value was written, without the value
+  function shape(v) {
+    return String(v || "").replace(/[A-Z]/g, "X").replace(/[a-z]/g, "x").replace(/\d/g, "9");
+  }
+  function valueRe(v, isIni) {
+    v = String(v || "").trim();
+    if (isIni) {
+      var l = v.replace(/[^A-Za-z]/g, "");
+      if (l.length < 2) return null;
+      return new RegExp("(^|[^A-Za-z])(" + l.split("").join("[.\\s]*") + "\\.?)(?=$|[^A-Za-z])", "gi");
+    }
+    if (v.replace(/[^A-Za-z0-9]/g, "").length < 2) return null;
+    return new RegExp("(^|[^A-Za-z0-9])(" + esc(v).replace(/(\\\s|\s)+/g, "\\s+") + ")(?=$|[^A-Za-z0-9])", "gi");
+  }
+
+  // lines: the page text; marks: [{ v, label, ini }] values to show as placeholders
+  function anonText(lines, marks, words, keepWords) {
+    var held = [], ph = function (t) { held.push(t); return "\u0002" + (held.length - 1) + "\u0003"; };
+    // one value in two columns (two clients with the same surname) is shown once with both names
+    var byV = {}, merged = [];
+    marks.forEach(function (m) {
+      var k = String(m.v).toLowerCase().replace(/\s+/g, " ").trim();
+      if (byV[k]) { if (byV[k].label.split(" / ").indexOf(m.label) < 0) byV[k].label += " / " + m.label; }
+      else { byV[k] = { v: m.v, label: m.label, ini: m.ini }; merged.push(byV[k]); }
+    });
+    marks = merged;
+    var out = lines.map(function (line) {
+      var t = line;
+      marks.slice().sort(function (a, b) { return String(b.v).length - String(a.v).length; }).forEach(function (m) {
+        var re = valueRe(m.v, m.ini);
+        if (re) t = t.replace(re, function (a, pre) { return pre + ph("[" + m.label + "]"); });
+      });
+      // label wording: up to four words just before a colon is kept, unless it was a value
+      var keep = {};
+      t.replace(/((?:[A-Za-z()'’\/.\-]+[ ]?){1,4})\s*:/g, function (a, lab) { lab.toLowerCase().split(/[\s\-\/]+/).forEach(function (w) { keep[w.replace(/[^a-z0-9]/g, "")] = 1; }); return a; });
+      var parts = t.split(/(\s+)/), res = [], hidden = false;
+      parts.forEach(function (p) {
+        if (/^\s+$/.test(p)) { res.push(p.length > 2 ? "   " : " "); return; }
+        if (!p) return;
+        if (/\u0002/.test(p)) { res.push(p); hidden = false; return; }
+        var core = p.toLowerCase().replace(/[^a-z0-9]/g, "");
+        var lead = p.match(/^[^A-Za-z0-9]*/)[0], tail = p.match(/[^A-Za-z0-9]*$/)[0];
+        if (!core) { res.push(p); hidden = false; return; }
+        if ((words[core] || keep[core] || keepWords[p.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "")]) && !/\d{3,}/.test(core)) { res.push(p); hidden = false; return; }
+        if (hidden && !lead) {
+          // join a run of hidden words into one marker, keeping trailing punctuation such as a colon
+          var last = res.length - 1; while (last >= 0 && /^\s+$/.test(res[last])) last--;
+          res.splice(last + 1); res[last] = res[last].replace(/[^\]]*$/, "") + tail; return;
+        }
+        res.push(lead + "[text]" + tail); hidden = true;
+      });
+      return res.join("");
+    });
+    return out.join("\n").replace(/\u0002(\d+)\u0003/g, function (a, i) { return held[+i]; });
+  }
+
+  // forms: [{ label, how, lines, orig: {key: {v, how}}, now: {key: {v, how}}, src: {key: "typed" | "line N"} }]
+  function report(opts) {
+    var layout = opts.layout, lists = opts.lists || {}, forms = opts.forms || [];
+    var cols = layout.columns.filter(function (c) { return c.kind !== "blank"; });
+    var words = vocab(layout, lists);
+    // list entries (case types, FROM codes) are the user's own wording, not personal data
+    var keepWords = {};
+    [].concat(lists.types || [], lists.from || []).forEach(function (x) { x.split(/\s+/).forEach(function (w) { keepWords[w] = 1; }); });
+    var isList = function (c) { return c.kind === "pick"; };
+    var tally = {}; cols.forEach(function (c) { tally[c.key] = { ok: 0, fixed: 0, filled: 0, cleared: 0, empty: 0 }; });
+
+    var rows = [];
+    forms.forEach(function (f, i) {
+      var notes = [], marks = [];
+      cols.forEach(function (c) {
+        var o = (f.orig[c.key] || {}).v || "", n = (f.now[c.key] || {}).v || "", name = c.head || c.key;
+        var how = (f.orig[c.key] || {}).how, src = f.src[c.key];
+        var ini = c.kind === "initials";
+        if (o === n) { if (n) tally[c.key].ok++; else tally[c.key].empty++; }
+        else if (!o) tally[c.key].filled++;
+        else if (!n) tally[c.key].cleared++;
+        else tally[c.key].fixed++;
+        if (!isList(c)) {
+          if (n) marks.push({ v: n, label: name, ini: ini });
+          if (o && o !== n) marks.push({ v: o, label: name + ", as read", ini: ini });
+        }
+        if (o === n) return;
+        var line = "  " + name + ": ";
+        var said = function (v) { return "\"" + (isList(c) ? v : shape(v)) + "\""; };
+        if (!o) line += "not read, filled in by hand as " + said(n);
+        else if (!n) line += "read as " + said(o) + " (" + (how === "guess" ? "found away from its label" : "beside its label") + "), cleared by hand";
+        else line += "read as " + said(o) + " (" + (how === "guess" ? "found away from its label" : "beside its label") + "), corrected to " + said(n) +
+          (isList(c) ? "" : ", " + lev(o.toLowerCase(), n.toLowerCase()) + " character" + (lev(o.toLowerCase(), n.toLowerCase()) === 1 ? "" : "s") + " different");
+        if (n) line += src ? (src === "typed" ? "; typed" : "; taken from " + src + " of the read text") : "";
+        if (n && !isList(c)) {
+          var re = valueRe(n, ini), at = -1;
+          if (re) f.lines.some(function (l, k) { re.lastIndex = 0; if (re.test(l)) { at = k + 1; return true; } return false; });
+          line += at > 0 ? ". The right value is on line " + at + " below." : ". The right value does not appear in the read text (misread, handwritten or in a tick box).";
+        }
+        notes.push(line);
+      });
+      if (!notes.length) return;
+      rows.push("Row " + (i + 1) + " (" + f.label + ", " + (f.how || "") + ")", notes.join("\n"),
+        "  Read text, anonymised:", "  ----------",
+        anonText(f.lines, marks, words, keepWords).split("\n").map(function (l, k) { return ("   " + (k + 1)).slice(-5) + "  " + l; }).join("\n"),
+        "  ----------", "");
+    });
+
+    var rep = [
+      "Scanned Form to Table: anonymised report",
+      "Parser version " + VERSION + ". Form: " + layout.name + ". Pages to each form: " + (opts.ppf || 1) + ". Rows: " + forms.length + ".",
+      "Columns: " + layout.columns.map(function (c) { return c.head || "(blank)"; }).join(" | "),
+      "Type of case list: " + (lists.types || []).join(", "),
+      "FROM list: " + (lists.from || []).join(", "),
+      "",
+      "Per column (read and left alone / corrected / filled in by hand / cleared / left empty)"
+    ];
+    cols.forEach(function (c) { var t = tally[c.key]; rep.push("- " + (c.head || c.key) + ": " + [t.ok, t.fixed, t.filled, t.cleared, t.empty].join(" / ")); });
+    rep.push("");
+    if (rows.length) rep.push("Rows with changes (values shown as placeholders; X = capital, x = small letter, 9 = digit)", "", rows.join("\n"));
+    else rep.push("No cells were changed, so there are no rows to show.");
+    return rep.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
   var api = {
     MATTER: MATTER, DEFAULT_TYPES: DEFAULT_TYPES, DEFAULT_FROM: DEFAULT_FROM,
     customLayout: customLayout, readForm: readForm, fmtIni: fmtIni, parseName: parseName, findAll: findAll,
-    toTSV: toTSV, toHTML: toHTML, cell: cell, STOPS: STOPS
+    toTSV: toTSV, toHTML: toHTML, cell: cell, STOPS: STOPS,
+    report: report, anonText: anonText, VERSION: VERSION
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SBL_SCAN = api;
