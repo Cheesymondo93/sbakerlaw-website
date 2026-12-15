@@ -150,7 +150,7 @@
         if (!f.loc) f.loc = {};
         var l = f.loc[c.key];
         if (l && !l.from) return;
-        if (src && src.f.pages.length === f.pages.length) f.loc[c.key] = { page: src.l.page, x0: src.l.x0, y0: src.l.y0, x1: src.l.x1, y1: src.l.y1, label: src.l.label, from: pageLabel(src.f) };
+        if (src && src.f.pages.length === f.pages.length) f.loc[c.key] = { page: src.l.page, x0: src.l.x0, y0: src.l.y0, x1: src.l.x1, y1: src.l.y1, fy0: src.l.fy0, fy1: src.l.fy1, label: src.l.label, from: pageLabel(src.f) };
         else delete f.loc[c.key];
       });
     });
@@ -350,15 +350,27 @@
       if (popFor !== inp) return;
       var W = im.naturalWidth, H = im.naturalHeight;
       var sx = l.x0 * W, sy = l.y0 * H, sw = (l.x1 - l.x0) * W, sh = (l.y1 - l.y0) * H;
-      var dispW = Math.min(720, window.innerWidth - 40), k = dispW / sw;
-      var maxH = 190;
-      if (sh * k > maxH) sh = maxH / k;
+      var dispW = Math.min(820, window.innerWidth - 40), k = dispW / sw;
+      // as tall as fits above or below the cell, up to 340px
+      var r = inp.getBoundingClientRect(), room = Math.max(r.top, window.innerHeight - r.bottom) - 60;
+      var maxH = Math.max(140, Math.min(340, room));
+      var fy0 = (l.fy0 != null ? l.fy0 : l.y0) * H, fy1 = (l.fy1 != null ? l.fy1 : l.y1) * H;
+      if (sh * k > maxH) {
+        // too tall: keep the field's own line in the middle
+        var nh = maxH / k, mid = (fy0 + fy1) / 2;
+        sy = Math.max(0, Math.min(H - nh, mid - nh / 2)); sh = nh;
+      }
       var dpr = window.devicePixelRatio || 1;
       popCanvas.width = Math.round(dispW * dpr); popCanvas.height = Math.round(sh * k * dpr);
       popCanvas.style.width = dispW + "px"; popCanvas.style.height = Math.round(sh * k) + "px";
       var ctx = popCanvas.getContext("2d");
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, popCanvas.width, popCanvas.height);
       ctx.drawImage(im, sx, sy, sw, sh, 0, 0, popCanvas.width, popCanvas.height);
+      // a light band behind the field's own line, so it stands out from what is around it
+      var s2 = k * dpr, pad = (fy1 - fy0) * 0.35;
+      ctx.fillStyle = "rgba(201,164,92,.16)"; ctx.fillRect(0, (fy0 - pad - sy) * s2, popCanvas.width, (fy1 - fy0 + pad * 2) * s2);
+      ctx.strokeStyle = "rgba(160,120,40,.75)"; ctx.lineWidth = Math.max(1, dpr);
+      ctx.strokeRect(0.5, (fy0 - pad - sy) * s2, popCanvas.width - 1, (fy1 - fy0 + pad * 2) * s2);
       popCanvas.hidden = false;
       placePop();
     };
