@@ -20,7 +20,7 @@
       { key: "ini2", head: "Initials 2", kind: "initials", n: 1 },
       { key: "type", head: "Type of Case", kind: "pick", list: "types",
         labels: ["type of case", "case type", "type of matter", "matter type", "type of work", "work type", "department", "nature of matter"] },
-      { key: "re", head: "RE", kind: "text",
+      { key: "re", head: "RE", kind: "text", more: 2,
         labels: ["re", "regarding", "property address", "address of property", "property", "matter description", "description of matter", "description", "matter"] },
       { key: "b1", head: "", kind: "blank" },
       { key: "b2", head: "", kind: "blank" },
@@ -44,7 +44,7 @@
 
   /* ---------- text helpers ---------- */
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-  function labelSrc(l) { return esc(l).replace(/\\?\s+/g, "\\s*").replace(/s$/, "s?") + "(?:\\s*\\(s\\))?"; }
+  function labelSrc(l) { return esc(l).replace(/\\?\s+/g, "\\s*").replace(/s$/, "s?") + "(?:\\s*\\(s\\)|\\s*\\/\\s*s\\b)?"; }
   function clean(v) {
     return String(v || "")
       .replace(/[_|\[\]{}]+/g, " ")         // ruled lines, box edges
@@ -63,6 +63,10 @@
     "fee earner", "matter no", "matter number", "client no", "client number", "client", "reference", "ref", "our ref", "your ref", "date", "signed",
     "price", "value", "amount", "type", "from", "re", "property", "name", "names", "occupation", "ni number", "source", "branch", "office",
     "supervisor", "partner", "department", "referred by"];
+
+  // Field names that end an address carried on to a following line
+  var MORE_STOPS = ["home", "work", "telephone no", "tel no", "mobile", "e-mail", "email", "type of case", "source", "new client", "conflict check",
+    "date of birth", "occupation", "fee earner", "matter no", "client no"];
 
   var NEED_COLON = ["matter", "description", "property", "office", "branch", "source", "name", "names", "client", "clients", "department", "type"];
 
@@ -141,6 +145,14 @@
     var ini = rest.length === 1 && /^[A-Z]{1,4}$/.test(rest[0].replace(/\./g, "")) ? rest[0].replace(/\./g, "") : initialsOf(rest);
     return { sur: sur, ini: ini };
   }
+  // "SMITH" or "smith" -> "Smith"; "o'neill" -> "O'Neill"; "smith-jones" -> "Smith-Jones".
+  // A name already in mixed case, such as "McDonald" or "de Souza", is left as written.
+  function nameCase(s) {
+    s = String(s || "");
+    if (s !== s.toUpperCase() && s !== s.toLowerCase()) return s;
+    return s.toLowerCase().replace(/(^|[\s\-'’])([a-z])/g, function (a, p, c) { return p + c.toUpperCase(); })
+      .replace(/\bMc([a-z])/g, function (a, c) { return "Mc" + c.toUpperCase(); });
+  }
   function splitNames(v) {
     return v.split(/\s+(?:and|&)\s+|\s*&\s*|\s*;\s*|\s*\/\s*/i).map(clean).filter(Boolean);
   }
@@ -151,13 +163,20 @@
     var fores = findAll(ls, ["forenames", "forename", "first names", "first name", "given names", "christian names"], STOPS);
     var inis = findAll(ls, ["initials"], STOPS);
     if (surs.length) {
+      // one label can hold two people: "SURNAME  Smith & Jones", "FIRST NAME/S  John Paul & Jane"
       surs.slice(0, 4).forEach(function (s, i) {
-        var sur = clean(s.value.split(/\s{2,}/)[0]);
-        var ini = "";
-        if (inis[i]) ini = inis[i].value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4);
-        else if (fores[i]) ini = initialsOf(clean(fores[i].value).split(" ").filter(function (x) { return !TITLES.test(x); }));
-        ini = fmtIni(ini);
-        ppl.push({ sur: sur, ini: ini, how: "label", iniHow: ini ? "label" : "" });
+        var sp = splitNames(s.value), fp = fores[i] ? splitNames(fores[i].value) : [], ip = inis[i] ? splitNames(inis[i].value) : [];
+        var n = Math.max(sp.length, fp.length, ip.length);
+        for (var k = 0; k < n && ppl.length < 4; k++) {
+          // a surname written once is shared by everyone named in the first names box
+          var sur = sp[k] || (sp.length === 1 ? sp[0] : "");
+          var ini = "";
+          if (ip[k]) ini = ip[k].replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4);
+          else if (fp[k]) ini = initialsOf(clean(fp[k]).split(" ").filter(function (x) { return !TITLES.test(x); }));
+          ini = fmtIni(ini);
+          sur = nameCase(clean(sur));
+          if (sur || ini) ppl.push({ sur: sur, ini: ini, how: sur ? "label" : "", iniHow: ini ? "label" : "" });
+        }
       });
       return ppl;
     }
@@ -165,7 +184,7 @@
     names.forEach(function (n) {
       splitNames(n.value).forEach(function (one) {
         var p = parseName(one);
-        if (p && ppl.length < 4) ppl.push({ sur: p.sur, ini: fmtIni(p.ini), how: "label", iniHow: p.ini ? "label" : "" });
+        if (p && ppl.length < 4) ppl.push({ sur: nameCase(p.sur), ini: fmtIni(p.ini), how: "label", iniHow: p.ini ? "label" : "" });
       });
     });
     // "Smith and Jones" style: a shared surname written once ("John and Jane Smith")
@@ -250,7 +269,18 @@
       } else if (found.length) {
         // the most specific label wins ("Re" before "Property"), then the first on the page
         var best = found.slice().sort(function (a, b) { return a.rank - b.rank || a.line - b.line; })[0];
-        r = { v: best.value, how: "label" };
+        var v = best.value;
+        // an address can run on to the next line or two, up to the next label ("HOME:", "Telephone No.")
+        if (c.more && best.from === "same") {
+          var lead = new RegExp("^\\s*(?:" + allLabels.concat(MORE_STOPS).map(labelSrc).join("|") + ")(?:\\s*[:.]|\\s{2,}|\\s*$)", "i");
+          for (var k = best.line + 1, got = 0, gap = 0; k < ls.length && got < c.more; k++) {
+            var nx = ls[k];
+            if (!clean(nx)) { if (gap++) break; continue; } // the reader often leaves one empty line between
+            if (lead.test(nx) || /:/.test(nx) || /^[^a-z]*$/.test(nx) && !/\d/.test(nx)) break;
+            v += ", " + clean(nx); got++;
+          }
+        }
+        r = { v: v, how: "label" };
       }
       res[c.key] = r;
     });
@@ -284,7 +314,7 @@
      copy. Keeps the layout of each page and where the right answer
      sat on it; anything that is not ordinary form wording is hidden.
      ========================================================= */
-  var VERSION = "2026-12-15b";
+  var VERSION = "2026-12-15c";
   var FORM_WORDS = ("a an and or of the to for by in on at as is be if any all no yes not none n/a na tick box boxes please " +
     "client clients party parties applicant applicants buyer buyers seller sellers purchaser purchasers vendor vendors " +
     "matter matters opening open new form details detail information info section part page office use only internal " +
