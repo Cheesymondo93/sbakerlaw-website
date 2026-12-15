@@ -19,10 +19,16 @@ Small, practical tools for residential conveyancing files in England and Wales, 
 | `budget-calculator.html` | Works out the cost of a sale, purchase or both, including SDLT and the HMLR fee. |
 | `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. |
 
+Under the Resources menu:
+
+| Page | What it does |
+| --- | --- |
+| `call-log.html` | A daily telephone log. One typed line per call is sorted into time, reference, extension to dial, name, number, subject and notes, and the day downloads as a Word file built in the browser (`docx-lite.js`). |
+
 ## How it is built
 
 - Plain HTML, CSS and JavaScript, with no framework, build step or back-end. Hosted on GitHub Pages.
-- Everything runs in the browser. No file or answer is uploaded, there are no analytics or cookies, and fonts are served from this site. The file checklist and the form pre-filler keep a small amount in the browser's own storage, which can be cleared from the page.
+- Everything runs in the browser. No file or answer is uploaded, there are no analytics or cookies, and fonts are served from this site. The file checklist, the form pre-filler and the call log keep a small amount in the browser's own storage, which can be cleared from the page.
 - The PDF tools use [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/), copied into `assets/js`.
 - Rates and fees (SDLT, HMLR Scale 1, firms' prices) each carry the date they were read and a link to the source. They need checking again after each Budget or fee change.
 - `tools/build-postcode-data.py` builds the postcode tables from ONS open data and HM Land Registry's list of migrated councils.
