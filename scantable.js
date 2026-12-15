@@ -96,8 +96,9 @@
   function reread(f) {
     var vals = f.text != null ? P.readForm(f.text, { columns: cols }, lists()) : {};
     var keep = f.values || {};
-    f.values = {};
+    f.values = {}; f.orig = {}; f.src = f.src || {};
     cols.forEach(function (c) {
+      f.orig[c.key] = vals[c.key] || { v: "", how: "" };
       f.values[c.key] = (f.edited && f.edited[c.key] && keep[c.key]) ? keep[c.key] : (vals[c.key] || { v: "", how: "" });
     });
   }
@@ -179,12 +180,15 @@
       inp.setAttribute("aria-label", (c.head || "Blank column") + ", row " + (i + 1));
       if (c.kind === "pick") inp.setAttribute("list", c.list === "from" ? "st-dl-from" : "st-dl-types");
       if (c.kind === "blank") td.classList.add("is-blank");
+      else if (f.edited[c.key] && f.orig && cell.v !== (f.orig[c.key] || {}).v) td.classList.add("is-fixed");
       else if (!cell.v && cell.how !== "none") td.classList.add("is-miss");
       else if (cell.how === "guess") td.classList.add("is-guess");
       inp.addEventListener("focus", function () { lastCell[f.id] = c.key; pick(i, false); });
       inp.addEventListener("input", function () {
-        f.values[c.key] = { v: inp.value, how: "hand" }; f.edited[c.key] = true;
+        f.values[c.key] = { v: inp.value, how: "hand" }; f.edited[c.key] = true; f.src[c.key] = "typed";
         td.classList.remove("is-miss", "is-guess");
+        td.classList.toggle("is-fixed", inp.value !== ((f.orig && f.orig[c.key]) || {}).v);
+        if (!$("st-report").hidden && $("st-report").open) buildReport();
         if (c.kind !== "blank" && !inp.value.trim()) td.classList.add("is-miss");
       });
       inp.addEventListener("keydown", function (e) {
@@ -231,7 +235,7 @@
     $("st-page-cap").textContent = "Row " + (current + 1) + ": " + pg.label + pages + (pg.how ? " · " + pg.how : "");
     var ol = $("st-lines"); ol.textContent = "";
     if (!f.lines.length) { var li = document.createElement("li"); li.className = "st-lines__none"; li.textContent = "No text could be read from this page."; ol.appendChild(li); return; }
-    f.lines.forEach(function (l) {
+    f.lines.forEach(function (l, n) {
       var li = document.createElement("li"), b = document.createElement("button");
       b.type = "button"; b.textContent = l;
       b.addEventListener("click", function () {
@@ -242,6 +246,8 @@
         // take what follows a label, if the line has one
         var v = l.replace(/^[^:]{1,40}:\s*/, "");
         inp.value = v; inp.dispatchEvent(new Event("input")); inp.focus();
+        f.src[key] = "line " + (n + 1);
+        if ($("st-report").open) buildReport();
       });
       li.appendChild(b); ol.appendChild(li);
     });
@@ -275,16 +281,36 @@
     } else fallback();
   });
   $("st-add").addEventListener("click", function () {
-    var f = { id: ++uid, pages: [], text: null, lines: [], edited: {}, values: {} };
-    cols.forEach(function (c) { f.values[c.key] = { v: "", how: "" }; });
+    var f = { id: ++uid, pages: [], text: null, lines: [], edited: {}, values: {}, orig: {}, src: {} };
+    cols.forEach(function (c) { f.values[c.key] = { v: "", how: "" }; f.orig[c.key] = { v: "", how: "" }; });
     forms.push(f); drawTable();
     var row = tbody.querySelector('tr[data-i="' + (forms.length - 1) + '"] input');
     if (row) row.focus();
   });
   $("st-clear").addEventListener("click", function () {
     forms = []; pagesRead = []; current = -1; lastCell = {};
-    drawTable(); showView(); msg("The table and the pages have been cleared from this tab.");
+    drawTable(); showView(); $("st-report-text").value = ""; $("st-report").open = false;
+    msg("The table and the pages have been cleared from this tab.");
     $("st-file").focus();
+  });
+
+  /* ---------- anonymised report ---------- */
+  function buildReport() {
+    var withPages = forms.filter(function (f) { return f.pages.length; });
+    $("st-report-text").value = P.report({
+      layout: layout(), lists: lists(), ppf: set.ppf,
+      forms: withPages.map(function (f) {
+        return { label: pageLabel(f), how: f.pages[0].how, lines: f.lines, orig: f.orig, now: f.values, src: f.src };
+      })
+    });
+  }
+  $("st-report").addEventListener("toggle", function () { if (this.open) buildReport(); });
+  $("st-report-copy").addEventListener("click", function () {
+    buildReport();
+    var b = this, t = $("st-report-text").value;
+    var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy the report"; }, 1800); msg("Report copied. Read it through before sending."); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, function () { $("st-report-text").select(); });
+    else { $("st-report-text").select(); try { if (document.execCommand("copy")) done(); } catch (e) { /* ignore */ } }
   });
 
   /* ---------- status ---------- */
