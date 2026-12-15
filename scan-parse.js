@@ -72,7 +72,7 @@
 
   // Find every place a label appears with a value after it.
   // A label counts at the start of a line, or anywhere when a colon follows it.
-  function findAll(ls, labels, stops) {
+  function findAll(ls, labels, stops, keepEmpty) {
     var out = [];
     var stopRe = new RegExp("(?:^|\\s)(?:" + stops.map(labelSrc).join("|") + ")\\s*[:]", "i");
     for (var i = 0; i < ls.length; i++) {
@@ -96,13 +96,15 @@
               var nx = ls[k];
               if (!clean(nx)) continue;
               var lead = new RegExp("^\\s*(?:" + stops.map(labelSrc).join("|") + ")\\s*[:]", "i");
+              // a printed label with no colon, such as "FIRST NAME/S" under an empty "SURNAME"
+              var bare = new RegExp("^\\s*(?:" + stops.concat(labels).map(labelSrc).join("|") + ")(?:\\s*[:.]|\\s{2,}|\\s*$)", "i");
               // the next line is another field ("Type of case: ...") or a section heading ("Client 2")
-              if (lead.test(nx) || /^\s*[A-Za-z][A-Za-z ()\/.'’-]{1,34}:/.test(nx) || /^\s*(client|party|applicant|buyer|seller|purchaser|vendor)\s*\d\s*$/i.test(nx)) break;
+              if (lead.test(nx) || bare.test(nx) || /^\s*[A-Za-z][A-Za-z ()\/.'’-]{1,34}:/.test(nx) || /^\s*(client|party|applicant|buyer|seller|purchaser|vendor)\s*\d\s*$/i.test(nx)) break;
               v = clean(nx.split(stopRe)[0]); from = "next";
               break;
             }
           }
-          if (v) out.push({ value: v, line: i, label: labels[j], from: from, pos: at });
+          if (v || keepEmpty) out.push({ value: v, line: i, label: labels[j], from: from, pos: at });
           break;
         }
       }
@@ -261,8 +263,9 @@
             if (w) r = { v: w, how: "guess" };
           }
         }
-        if (!r.v) {
-          // not after its label: use it only if the page names just one item from the list
+        if (!r.v && !found.length) {
+          // no label on the page at all: use it only if the page names just one item from the list.
+          // When the label is there but its answer could not be read (handwriting), the cell is left empty.
           var page = listHits(whole, list, cs);
           if (page.length === 1) r = { v: page[0], how: "guess" };
         }
@@ -314,7 +317,7 @@
      copy. Keeps the layout of each page and where the right answer
      sat on it; anything that is not ordinary form wording is hidden.
      ========================================================= */
-  var VERSION = "2026-12-15c";
+  var VERSION = "2026-12-15d";
   var FORM_WORDS = ("a an and or of the to for by in on at as is be if any all no yes not none n/a na tick box boxes please " +
     "client clients party parties applicant applicants buyer buyers seller sellers purchaser purchasers vendor vendors " +
     "matter matters opening open new form details detail information info section part page office use only internal " +
@@ -462,10 +465,46 @@
     return rep.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
+
+  /* ---------- where each field sits on the page ----------
+     lines: [{ text, page, x0, y0, x1, y1 }] with positions as fractions of the page.
+     Returns { key: { page, x0, y0, x1, y1, label } }: the label's line, widened to the
+     right edge and down a little, which is where the written answer should be. */
+  var SUR_LABELS = ["surname", "last name", "family name"];
+  var FORE_LABELS = ["forenames", "forename", "first names", "first name", "given names", "christian names"];
+  var NAME_LABELS = ["client names", "client name", "name of client", "names of clients", "clients", "client", "full names", "full name", "names", "name"];
+  function locate(lines, layout) {
+    var ls = lines.map(function (l) { return l.text; }), out = {};
+    var allLabels = STOPS.slice();
+    layout.columns.forEach(function (c) { (c.labels || []).forEach(function (l) { if (allLabels.indexOf(l) < 0) allLabels.push(l); }); });
+    var area = function (hit) {
+      var l = lines[hit.line], h = Math.max(0.012, l.y1 - l.y0);
+      var a = { page: l.page, x0: Math.max(0, l.x0 - 0.01), y0: Math.max(0, l.y0 - h * 1.1), x1: 0.97, y1: Math.min(1, l.y1 + h * 1.7), label: hit.label };
+      var nx = lines[hit.line + 1];
+      if (hit.from === "next" && nx && nx.page === l.page) a.y1 = Math.min(1, Math.max(a.y1, nx.y1 + h * 0.4));
+      return a;
+    };
+    var hits = function (labels) { return findAll(ls, labels, allLabels, true); };
+    var sur = hits(SUR_LABELS), fore = hits(FORE_LABELS), ini = hits(["initials"]), names = hits(NAME_LABELS);
+    layout.columns.forEach(function (c) {
+      var h = null;
+      if (c.kind === "blank") return;
+      if (c.kind === "surname") { var L = sur.length ? sur : names; h = L[c.n] || L[0]; }
+      else if (c.kind === "initials") { var I = ini.length ? ini : fore.length ? fore : names; h = I[c.n] || I[0]; }
+      else {
+        var f = hits(c.labels || []);
+        f.forEach(function (o) { o.rank = (c.labels || []).indexOf(o.label); });
+        h = f.sort(function (a, b) { return a.rank - b.rank || a.line - b.line; })[0];
+      }
+      if (h) out[c.key] = area(h);
+    });
+    return out;
+  }
+
   var api = {
     MATTER: MATTER, DEFAULT_TYPES: DEFAULT_TYPES, DEFAULT_FROM: DEFAULT_FROM,
     customLayout: customLayout, readForm: readForm, fmtIni: fmtIni, parseName: parseName, findAll: findAll,
-    toTSV: toTSV, toHTML: toHTML, cell: cell, STOPS: STOPS,
+    toTSV: toTSV, toHTML: toHTML, cell: cell, STOPS: STOPS, locate: locate,
     report: report, anonText: anonText, VERSION: VERSION
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

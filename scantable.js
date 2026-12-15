@@ -11,12 +11,13 @@
 
   var KEY = "sbl-scan-settings";
   var SCALE = 3;          // pdf points to pixels: about 216 dpi, which suits the text reader
-  var VIEW_W = 900;       // width of the copy of each page kept for viewing
+  var MIN_CONF = 45;      // words read with less confidence than this are left out (see readCanvas)
+  var VIEW_W = 1400;      // width of the copy of each page kept for viewing and the field pop-up
 
   /* ---------- settings (only these are saved) ---------- */
   var set = load();
   function load() {
-    var d = { layout: "matter", ppf: 1, custom: "", types: P.DEFAULT_TYPES.join("\n"), from: P.DEFAULT_FROM.join("\n"), heads: false };
+    var d = { layout: "matter", ppf: 1, custom: "", types: P.DEFAULT_TYPES.join("\n"), from: P.DEFAULT_FROM.join("\n"), heads: false, pop: true };
     try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); for (var k in d) if (k in s) d[k] = s[k]; } catch (e) { /* private mode */ }
     return d;
   }
@@ -39,6 +40,8 @@
   $("st-custom-cols").value = set.custom;
   $("st-types").value = set.types; $("st-from").value = set.from;
   $("st-heads").checked = !!set.heads;
+  $("st-pop-on").checked = set.pop !== false;
+  $("st-pop-on").addEventListener("change", function () { set.pop = this.checked; save(); if (!this.checked) hidePop(); });
 
   function showCols() {
     var c = layout().columns;
@@ -94,6 +97,7 @@
 
   /* ---------- reading forms into rows ---------- */
   function reread(f) {
+    f.loc = P.locate(f.boxLines || [], { columns: cols });
     var vals = f.text != null ? P.readForm(f.text, { columns: cols }, lists()) : {};
     var keep = f.values || {};
     f.values = {}; f.orig = {}; f.src = f.src || {};
@@ -106,6 +110,8 @@
     var f = { id: ++uid, pages: pages, edited: {} };
     f.text = pages.map(function (p) { return p.text; }).join("\n");
     f.lines = f.text.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    f.boxLines = [];
+    pages.forEach(function (p, pi) { (p.boxes || []).forEach(function (b) { f.boxLines.push({ text: b.text, page: pi, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }); }); });
     reread(f);
     return f;
   }
@@ -134,7 +140,23 @@
 
   /* ---------- the table ---------- */
   var thead = $("st-thead"), tbody = $("st-rows");
+  // Handwritten pages: if a field's printed label could not be read on one page,
+  // use where it was on another page of the same batch, as the forms share a layout.
+  function borrowPlaces() {
+    cols.forEach(function (c) {
+      var src = null;
+      forms.some(function (f) { var l = f.loc && f.loc[c.key]; if (l && !l.from) { src = { l: l, f: f }; return true; } return false; });
+      forms.forEach(function (f) {
+        if (!f.loc) f.loc = {};
+        var l = f.loc[c.key];
+        if (l && !l.from) return;
+        if (src && src.f.pages.length === f.pages.length) f.loc[c.key] = { page: src.l.page, x0: src.l.x0, y0: src.l.y0, x1: src.l.x1, y1: src.l.y1, label: src.l.label, from: pageLabel(src.f) };
+        else delete f.loc[c.key];
+      });
+    });
+  }
   function drawTable() {
+    borrowPlaces();
     $("st-out").hidden = !forms.length;
     thead.textContent = "";
     var tr = document.createElement("tr");
@@ -183,7 +205,8 @@
       else if (f.edited[c.key] && f.orig && cell.v !== (f.orig[c.key] || {}).v) td.classList.add("is-fixed");
       else if (!cell.v && cell.how !== "none") td.classList.add("is-miss");
       else if (cell.how === "guess") td.classList.add("is-guess");
-      inp.addEventListener("focus", function () { lastCell[f.id] = c.key; pick(i, false); });
+      inp.addEventListener("focus", function () { lastCell[f.id] = c.key; pick(i, false); showPop(f, c, inp); });
+      inp.addEventListener("blur", function () { setTimeout(function () { var a = document.activeElement; if (!a || !a.classList.contains("st-in")) hidePop(); }, 0); });
       inp.addEventListener("input", function () {
         f.values[c.key] = { v: inp.value, how: "hand" }; f.edited[c.key] = true; f.src[c.key] = "typed";
         td.classList.remove("is-miss", "is-guess");
@@ -288,11 +311,62 @@
     if (row) row.focus();
   });
   $("st-clear").addEventListener("click", function () {
+    hidePop();
     forms = []; pagesRead = []; current = -1; lastCell = {};
     drawTable(); showView(); $("st-report-text").value = ""; $("st-report").open = false;
     msg("The table and the pages have been cleared from this tab.");
     $("st-file").focus();
   });
+
+  /* ---------- pop-up of where a field is on the page ---------- */
+  var pop = $("st-pop"), popCanvas = $("st-pop-canvas"), popCap = $("st-pop-cap"), popFor = null;
+  function pageImage(pg) {
+    if (!pg._im) { pg._im = new Image(); pg._im.src = pg.img; }
+    return pg._im;
+  }
+  function hidePop() { pop.hidden = true; popFor = null; }
+  function placePop() {
+    if (pop.hidden || !popFor) return;
+    var r = popFor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var top = r.top - h - 8;
+    if (top < 8) top = r.bottom + 8;   // no room above: show it underneath instead
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    pop.style.top = Math.round(top) + "px"; pop.style.left = Math.round(left) + "px";
+  }
+  function showPop(f, c, inp) {
+    if (set.pop === false || c.kind === "blank" || !f.pages.length) { hidePop(); return; }
+    var l = f.loc && f.loc[c.key];
+    popFor = inp; pop.hidden = false;
+    var head = c.head || "This field";
+    if (!l) {
+      popCanvas.hidden = true;
+      popCap.textContent = head + ": its label could not be found on this page. Click the page button to see the whole page.";
+      placePop(); return;
+    }
+    var pg = f.pages[l.page] || f.pages[0];
+    popCap.textContent = head + " · " + pg.label + (l.from ? " · position taken from " + l.from + ", as this page's label could not be read" : "");
+    var im = pageImage(pg);
+    var draw = function () {
+      if (popFor !== inp) return;
+      var W = im.naturalWidth, H = im.naturalHeight;
+      var sx = l.x0 * W, sy = l.y0 * H, sw = (l.x1 - l.x0) * W, sh = (l.y1 - l.y0) * H;
+      var dispW = Math.min(720, window.innerWidth - 40), k = dispW / sw;
+      var maxH = 190;
+      if (sh * k > maxH) sh = maxH / k;
+      var dpr = window.devicePixelRatio || 1;
+      popCanvas.width = Math.round(dispW * dpr); popCanvas.height = Math.round(sh * k * dpr);
+      popCanvas.style.width = dispW + "px"; popCanvas.style.height = Math.round(sh * k) + "px";
+      var ctx = popCanvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, popCanvas.width, popCanvas.height);
+      ctx.drawImage(im, sx, sy, sw, sh, 0, 0, popCanvas.width, popCanvas.height);
+      popCanvas.hidden = false;
+      placePop();
+    };
+    if (im.complete && im.naturalWidth) draw(); else { popCanvas.hidden = true; im.onload = draw; placePop(); }
+  }
+  window.addEventListener("scroll", placePop, { passive: true });
+  window.addEventListener("resize", placePop);
+  $("st-table").closest(".st-table-wrap").addEventListener("scroll", placePop, { passive: true });
 
   /* ---------- anonymised report ---------- */
   function buildReport() {
@@ -362,7 +436,7 @@
   var onOcr = null;
 
   /* ---------- reading the files ---------- */
-  function lineText(content) {
+  function lineText(content, W, H) {
     // group pdf text items into lines by their height on the page
     var rows = [];
     content.items.forEach(function (it) {
@@ -370,18 +444,30 @@
       var y = it.transform[5], x = it.transform[4];
       var r = rows.filter(function (r) { return Math.abs(r.y - y) < 3; })[0];
       if (!r) { r = { y: y, items: [] }; rows.push(r); }
-      r.items.push({ x: x, s: it.str, w: it.width || 0 });
+      r.items.push({ x: x, s: it.str, w: it.width || 0, h: Math.abs(it.transform[3]) || 10 });
     });
     rows.sort(function (a, b) { return b.y - a.y; });
-    return rows.map(function (r) {
+    var boxes = [];
+    var text = rows.map(function (r) {
       r.items.sort(function (a, b) { return a.x - b.x; });
       var s = "", end = null;
       r.items.forEach(function (it) {
         if (end !== null) s += (it.x - end > 12) ? "   " : (/\s$/.test(s) || /^\s/.test(it.s) ? "" : " ");
         s += it.s; end = it.x + it.w;
       });
+      var h = Math.max.apply(null, r.items.map(function (it) { return it.h; }));
+      boxes.push({ text: s, x0: r.items[0].x / W, x1: end / W, y0: 1 - (r.y + h) / H, y1: 1 - (r.y - h * 0.25) / H });
       return s;
     }).join("\n");
+    return { text: text, boxes: boxes };
+  }
+  function ocrBoxes(blocks, canvas) {
+    var out = [], W = canvas.width, H = canvas.height;
+    (blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(function (l) {
+      var t = String(l.text || "").trim();
+      if (t) out.push({ text: t, x0: l.bbox.x0 / W, y0: l.bbox.y0 / H, x1: l.bbox.x1 / W, y1: l.bbox.y1 / H, words: (l.words || []).map(function (w) { return { t: w.text, c: Math.round(w.confidence) }; }) });
+    }); }); });
+    return out;
   }
   function thumb(canvas) {
     var k = Math.min(1, VIEW_W / canvas.width), c = document.createElement("canvas");
@@ -395,11 +481,20 @@
         if (m.status === "recognizing text") progress(true, done + m.progress, total, "Reading " + label + " of " + total + "…");
         else if (/loading|initializ/.test(m.status) && done === 0) progress(true, 0, total, "Getting the text reader ready (first time only on this visit)…");
       };
-      return w.recognize(canvas);
+      return w.recognize(canvas, {}, { text: true, blocks: true });
     }).then(function (r) {
       onOcr = null;
       var conf = Math.round(r.data.confidence || 0);
-      return { text: r.data.text || "", how: "read from the image" + (conf ? ", " + conf + "% confidence" : "") };
+      var boxes = ocrBoxes(r.data.blocks, canvas), dropped = 0;
+      // Words the reader is unsure of (usually handwriting it cannot read) are left out,
+      // so the cell is left empty to fill in rather than filled with nonsense.
+      var text = boxes.map(function (b) {
+        var keep = b.words.filter(function (w) { if (w.c >= MIN_CONF) return true; dropped++; return false; });
+        b.text = keep.map(function (w) { return w.t; }).join(" ");
+        return b.text;
+      }).join("\n");
+      if (!boxes.length) text = r.data.text || "";
+      return { text: text, boxes: boxes, how: "read from the image" + (conf ? ", " + conf + "% confidence" : "") + (dropped ? ", " + dropped + " unclear word" + (dropped === 1 ? "" : "s") + " left out" : "") };
     });
   }
 
@@ -426,14 +521,14 @@
             var ctx = canvas.getContext("2d");
             ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
             return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
-              var text = lineText(tc);
+              var v1 = page.getViewport({ scale: 1 }), lt = lineText(tc, v1.width, v1.height);
               var img = thumb(canvas);
-              if (text.replace(/\s/g, "").length > 25) return { text: text, how: "text taken from the PDF", img: img };
+              if (lt.text.replace(/\s/g, "").length > 25) return { text: lt.text, boxes: lt.boxes, how: "text taken from the PDF", img: img };
               return readCanvas(canvas, label, done, total.n).then(function (r) { r.img = img; return r; });
             }).then(function (r) {
               page.cleanup(); canvas.width = canvas.height = 0;
               startIdx.n++;
-              addPages([{ label: label, text: r.text, how: r.how, img: r.img }]);
+              addPages([{ label: label, text: r.text, boxes: r.boxes, how: r.how, img: r.img }]);
             });
           });
         }).then(next);
@@ -455,7 +550,7 @@
       var label = prefix.replace(/,\s*$/, "") || "image";
       return readCanvas(canvas, label, startIdx.n, total.n).then(function (r) {
         startIdx.n++;
-        addPages([{ label: label, text: r.text, how: r.how, img: thumb(canvas) }]);
+        addPages([{ label: label, text: r.text, boxes: r.boxes, how: r.how, img: thumb(canvas) }]);
         canvas.width = canvas.height = 0;
       });
     });
