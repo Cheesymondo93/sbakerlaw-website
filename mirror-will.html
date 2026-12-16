@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirror Will | S Baker Law</title>
+  <meta name="description" content="Turn a Word will into its mirror: the testator and their partner swap places, the pronouns that refer to them are turned round, and the Word file keeps its formatting. Done in your browser only.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://sbakerlaw.co.uk/mirror-will.html">
+  <meta property="og:title" content="Mirror Will | S Baker Law">
+  <meta property="og:description" content="Make the mirror of a Word will, with names and pronouns swapped and the formatting kept.">
+  <meta property="og:url" content="https://sbakerlaw.co.uk/mirror-will.html">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23050505'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23c9a45c' stroke-width='2'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='24' fill='%23f1ede4' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fees.css">
+  <link rel="stylesheet" href="mirror.css?v=20261216a">
+</head>
+<body class="page-bg tool-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="bg" aria-hidden="true">
+    <canvas class="bg__steam" id="steam"></canvas>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header__inner">
+      <a class="brand" href="./" aria-label="S Baker Law, Conveyancing Utilities, home">
+        <span class="brand__mark" aria-hidden="true">SB</span>
+        <span class="brand__name">S BAKER LAW</span>
+        <span class="brand__sub">Mirror will</span>
+      </a>
+
+      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="sr-only">Menu</span><span class="nav-toggle__bar"></span>
+      </button>
+
+      <nav id="site-nav" class="nav" aria-label="Primary">
+        <a href="./#tools">Tools</a>
+        <div class="nav__drop">
+          <button class="nav__drop-btn is-current" aria-expanded="false" aria-controls="res-menu">Resources</button>
+          <ul id="res-menu" class="nav__drop-panel">
+            <li><a href="call-log.html">Daily Call Log</a></li>
+            <li><a href="scan-table.html">Scanned Form to Table</a></li>
+            <li><a href="mirror-will.html" aria-current="page">Mirror Will</a></li>
+          </ul>
+        </div>
+        <a href="about.html">About</a>
+        <span class="nav__contact">
+          <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+          <button class="copy-btn" data-copy="contact@sbakerlaw.co.uk" aria-label="Copy email address">Copy</button>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap main fee mw">
+    <div class="fee__intro">
+      <p class="eyebrow">Mirror Will</p>
+      <h1>One will in, its mirror out</h1>
+      <p>Open a will saved in Word and the page makes its mirror: the testator and their partner swap places, and where the two are a man and a woman, the words that refer to them are turned round too, so <em>my wife</em> becomes <em>my husband</em> and <em>she</em> becomes <em>he</em>. Words about children and anyone else are left as they are. The new Word file keeps the layout, fonts and numbering of the one you opened.</p>
+      <p class="fee__notice"><strong>Read the mirror will through before it goes out.</strong> The page shows every word it changes, and marks the ones it is less sure of, but it cannot understand the will. Gifts that only suit one of the couple, such as a gift of their own jewellery or family heirlooms, still need changing by hand.</p>
+    </div>
+
+    <!-- 1. the will -->
+    <section class="mw-sec" aria-labelledby="mw-h1">
+      <h2 class="mw-h" id="mw-h1"><span class="mw-n">1</span>The will</h2>
+      <div class="mw-drop" id="mw-drop">
+        <p class="mw-drop__lead">Drop the Word file here</p>
+        <p class="mw-drop__sub">A .docx file. An older .doc file needs saving as .docx in Word first.</p>
+        <label class="f-btn f-btn--gold mw-file" for="mw-file">Choose the will<input class="sr-only" id="mw-file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+      </div>
+      <p class="mw-msg" id="mw-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <div id="mw-work" hidden>
+      <!-- 2. who is who -->
+      <section class="mw-sec" aria-labelledby="mw-h2">
+        <h2 class="mw-h" id="mw-h2"><span class="mw-n">2</span>Who is who</h2>
+        <p class="mw-lead">Filled in from the will where the page could find them. Type each name as it is written in the will; capitals are matched either way.</p>
+        <div class="mw-people">
+          <fieldset class="mw-person">
+            <legend>Testator of this will</legend>
+            <label class="f-field"><span class="f-label">Full name</span><input class="mw-in" id="mw-a" type="text" autocomplete="off" spellcheck="false"></label>
+            <label class="f-field"><span class="f-label">Is a</span>
+              <select class="mw-in" id="mw-ga"><option value="M">Man</option><option value="F">Woman</option></select>
+            </label>
+          </fieldset>
+          <div class="mw-swap" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>
+          </div>
+          <fieldset class="mw-person">
+            <legend>Their partner, who the mirror will is for</legend>
+            <label class="f-field"><span class="f-label">Full name</span><input class="mw-in" id="mw-b" type="text" autocomplete="off" spellcheck="false"></label>
+            <label class="f-field"><span class="f-label">Is a</span>
+              <select class="mw-in" id="mw-gb"><option value="M">Man</option><option value="F">Woman</option></select>
+            </label>
+          </fieldset>
+        </div>
+        <div class="mw-opts">
+          <label class="f-check"><input type="checkbox" id="mw-first" checked> Also swap first names written on their own, such as <em>my wife Jane</em></label>
+          <label class="f-check"><input type="checkbox" id="mw-trix" checked> Call a woman the <em>Testatrix</em> (untick if the firm uses <em>Testator</em> for everyone)</label>
+        </div>
+      </section>
+
+      <!-- 3. check -->
+      <section class="mw-sec" aria-labelledby="mw-h3">
+        <h2 class="mw-h" id="mw-h3"><span class="mw-n">3</span>Check the changes</h2>
+        <p class="mw-sum" id="mw-sum" aria-live="polite"></p>
+        <div class="mw-bar">
+          <button type="button" class="f-btn" id="mw-next">Next one to check</button>
+          <label class="f-check mw-only"><input type="checkbox" id="mw-only"> Only show paragraphs with changes</label>
+        </div>
+        <div class="mw-key" aria-hidden="true">
+          <span class="mw-key__on">Changed</span>
+          <span class="mw-key__check">Worth a look</span>
+          <span class="mw-key__off">Left as it was</span>
+        </div>
+        <p class="mw-hint">Click a marked word to change your mind about it. Where <em>her</em> could become <em>his</em> or <em>him</em>, clicking moves through both and then back to the original word.</p>
+        <p class="mw-note" id="mw-note" aria-live="polite"></p>
+        <div class="mw-doc" id="mw-doc" aria-label="The mirror will, with the changes marked"></div>
+      </section>
+
+      <!-- 4. download -->
+      <section class="mw-sec" aria-labelledby="mw-h4">
+        <h2 class="mw-h" id="mw-h4"><span class="mw-n">4</span>Download</h2>
+        <div class="mw-dl">
+          <label class="f-field mw-name"><span class="f-label">File name</span><input class="mw-in" id="mw-fname" type="text" spellcheck="false"></label>
+          <button type="button" class="f-btn f-btn--gold mw-go" id="mw-download">Download the mirror will</button>
+          <button type="button" class="f-btn" id="mw-again">Start again</button>
+        </div>
+        <p class="mw-hint">Only the changed words are rewritten. Everything else in the file, from the styles to the headers and footers, is copied across untouched.</p>
+      </section>
+    </div>
+
+    <section class="fee__notes" aria-labelledby="notes-h">
+      <h2 id="notes-h">How this works</h2>
+      <div class="fee__cols">
+        <div>
+          <h3 class="page-h3">Names</h3>
+          <p>The testator is read from the opening words, such as <em>the last will and testament of me</em>, and the partner from <em>my wife</em>, <em>my husband</em> or the first person appointed. Each full name is swapped for the other wherever it appears, in the body, headers and footers, keeping capitals where the will uses them, and a title in front of a name, such as <em>Mr</em>, is swapped with it.</p>
+        </div>
+        <div>
+          <h3 class="page-h3">He, she, his and her</h3>
+          <p>When the couple are a man and a woman, each <em>he</em>, <em>she</em>, <em>his</em>, <em>her</em> and so on is traced back to the last person named before it. If that was the testator, the partner, <em>my wife</em> or <em>the Testator</em>, it is turned round. If it was someone else, such as <em>my son Thomas</em>, or anyone at all, as in <em>each beneficiary shall take his share</em>, it is left alone and marked. Phrases such as <em>he or she</em> are never touched.</p>
+        </div>
+        <div>
+          <h3 class="page-h3">Your data</h3>
+          <p>There is no server behind this page. The will is opened and rewritten by your browser on this computer, nothing is saved once the page is closed, and the page's security settings stop it from sending anything anywhere.</p>
+          <p>A will holds personal data, so keep to your firm's own rules on where the files are saved.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer__inner">
+      <span class="trust">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        100% Client-Side • Zero Files Uploaded
+      </span>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="about.html">About this site</a>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+      <span class="footer__note">Personal portfolio, not a law firm. Not regulated by the SRA. Illustrative only, not legal advice.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+  <script src="mirror-engine.js?v=20261216a" defer></script>
+  <script src="mirror.js?v=20261216a" defer></script>
+</body>
+</html>
