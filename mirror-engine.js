@@ -348,20 +348,23 @@
         var nre = /\b(each|any|every|a|an|such|no|another|either|neither)[ \u00a0]+(?:[a-z]+[ \u00a0]+)?(beneficiary|beneficiaries|executor|executors|trustee|trustees|person|persons|child|grandchild|attorney|guardian|individual|donee|legatee|witness)\b/gi, nm;
         while ((nm = nre.exec(text))) mentions.push({ pi: pi, at: nm.index, g: "N", core: false, label: "\u201c" + nm[1] + " " + nm[2] + "\u201d" });
 
-        // partner and testator words
-        var rre = /\b(my|My|MY)([ \u00a0]+)(wife|husband|fianc[e\u00e9]e?|WIFE|HUSBAND|FIANC[E\u00c9]E?)\b/g, rm;
+        // husband, wife and fiance(e): the partner's unless clearly someone else's
+        var rre = /\b(wife|husband|fianc[e\u00e9]e?|wives|husbands)\b/gi, rm;
         while ((rm = rre.exec(text))) {
-          var word = rm[3], lword = word.toLowerCase(), wg = PARTNER_WORD[lword];
-          var s = rm.index + rm[1].length + rm[2].length, e = s + word.length;
+          var word = rm[1], lword = word.toLowerCase(), s = rm.index, e = s + word.length;
+          var before = text.slice(Math.max(0, s - 40), s);
+          if (/s$/.test(lword) && !/^fianc/.test(lword)) {
+            mentions.push({ pi: pi, at: s, g: /^wi/.test(lword) ? "F" : "M", core: false, label: "\u201c" + word + "\u201d" });
+            continue;
+          }
+          var wg = PARTNER_WORD[lword];
           var to2 = { wife: "husband", husband: "wife", "fianc\u00e9e": "fianc\u00e9", fiancee: "fiance", "fianc\u00e9": "fianc\u00e9e", fiance: "fiancee" }[lword];
-          mentions.push({ pi: pi, at: s, g: wg, core: true, label: "\u201cmy " + lword + "\u201d" });
-          if (wg === gB && free(s, e)) add({ kind: "role", start: s, end: e, from: word, to: matchCase(word, to2), on: true, check: "" });
-        }
-        // husband/wife not after "my" are someone else's
-        var ore = /\b(wife|husband|wives|husbands)\b/gi, om;
-        while ((om = ore.exec(text))) {
-          if (/\bmy[ \u00a0]+$/i.test(text.slice(0, om.index))) continue;
-          mentions.push({ pi: pi, at: om.index, g: /^wi/i.test(om[1]) ? "F" : "M", core: false, label: "\u201c" + om[1] + "\u201d" });
+          var mine = /\b(my|our|said)[ \u00a0]+(?:(?:said|late|dear|beloved|lawful|present|lawfully[ \u00a0]+wedded)[ \u00a0]+)?$/i.test(before);
+          var other = !mine && /(['\u2019]s|\b(his|her|their|whose|a|an|any|no|each|every|such|another))[ \u00a0]+(?:[a-z]+[ \u00a0]+)?$/i.test(before);
+          mentions.push({ pi: pi, at: s, g: wg, core: !other, label: "\u201c" + word + "\u201d" });
+          if (!free(s, e) || wg !== gB) continue;
+          if (other) add({ kind: "role", start: s, end: e, from: word, to: matchCase(word, to2), on: false, check: "Seems to be someone else\u2019s " + lword + ", so left as it is." });
+          else add({ kind: "role", start: s, end: e, from: word, to: matchCase(word, to2), on: true, check: !mine ? "Make sure this means the testator\u2019s own " + lword + "." : /\blate[ \u00a0]+$/i.test(before) ? "A late " + lword + " may be an earlier one rather than the partner. Check it." : "" });
         }
         var spre = /\bmy[ \u00a0]+(spouse|civil[ \u00a0]+partner|partner)\b/gi, sm;
         while ((sm = spre.exec(text))) mentions.push({ pi: pi, at: sm.index, g: gB, core: true, label: "\u201cmy " + sm[1] + "\u201d" });
