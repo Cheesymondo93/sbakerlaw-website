@@ -25,6 +25,7 @@ Under the Resources menu:
 | --- | --- |
 | `call-log.html` | A daily telephone log. One typed line per call is sorted into time, reference, extension to dial, name, number, subject and notes, and the day downloads as a Word file built in the browser (`docx-lite.js`). |
 | `scan-table.html` | Reads a scanned PDF of forms, such as matter opening forms, one page to a row, and puts the details under the right column headings, ready to copy into Excel in one go. Text is read in the browser with a self-hosted copy of Tesseract. |
+| `mirror-will.html` | Makes the mirror of a will saved in Word: the testator and their partner swap names, and where they are a man and a woman the pronouns and words such as husband and wife that refer to them are turned round, leaving those about anyone else alone. Every change is shown for checking, and the .docx is rewritten in the browser with its formatting kept (`mirror-engine.js`). |
 
 ## How it is built
 
