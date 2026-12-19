@@ -26,19 +26,23 @@ Under the Resources menu:
 | `call-log.html` | A daily telephone log. One typed line per call is sorted into time, reference, extension to dial, name, number, subject and notes, and the day downloads as a Word file built in the browser (`docx-lite.js`). |
 | `scan-table.html` | Reads a scanned PDF of forms, such as matter opening forms, one page to a row, and puts the details under the right column headings, ready to copy into Excel in one go. Text is read in the browser with a self-hosted copy of Tesseract. |
 | `mirror-will.html` | Makes the mirror of a will saved in Word: the testator and their partner swap names, and where they are a man and a woman the pronouns and words such as husband and wife that refer to them are turned round, leaving those about anyone else alone. Every change is shown for checking, and the .docx is rewritten in the browser with its formatting kept (`mirror-engine.js`). |
+| `camera-capture.html` | Takes a photo with a phone's camera (or opens a saved one), reads its text in the browser, and lets the user tap each line into their own ordered columns, each of a set kind: name, date, address, postcode, telephone, email, reference or amount. Values are tidied as they go in, addresses are checked against the postcode with an offline street lookup, and the rows copy into Excel or go to the letter writer. |
+| `letter-writer.html` | Fills a built-in standard letter, or the user's own Word template with `{Name}`, `«Name»`, `[Name]` or merge-field placeholders, from the captured rows, rows pasted from Excel or typed details, and downloads the letters as one Word file with each on its own page (`letter-engine.js`, `zip-lite.js`). |
 
 ## How it is built
 
 - Plain HTML, CSS and JavaScript, with no framework, build step or back-end. Hosted on GitHub Pages.
-- Everything runs in the browser. No file or answer is uploaded, there are no analytics or cookies, and fonts are served from this site. The file checklist, the form pre-filler and the call log keep a small amount in the browser's own storage, which can be cleared from the page.
+- Everything runs in the browser. No file or answer is uploaded, there are no analytics or cookies, and fonts are served from this site. The file checklist, the form pre-filler, the call log, the camera capture's column choices and the letter writer's firm details keep a small amount in the browser's own storage, which can be cleared from the page.
 - The PDF tools use [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/), copied into `assets/js`.
 - Scanned Form to Table reads text with [Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and its English model, copied into `assets/js/ocr` (Apache License 2.0), so no page image leaves the browser.
 - Rates and fees (SDLT, HMLR Scale 1, firms' prices) each carry the date they were read and a link to the source. They need checking again after each Budget or fee change.
+- `tools/build-address-data.py` builds the street lists in `assets/addr`, one file per postcode area, so the address lookup asks this site for an area such as `SW` and never for a full postcode.
 - `tools/build-postcode-data.py` builds the postcode tables from ONS open data and HM Land Registry's list of migrated councils.
 - I designed the tools around problems from my own files and used AI coding tools to help write and check the code.
 
 ## Data and licences
 
 - Postcode data: Office for National Statistics, Open Government Licence v3.0. Contains OS data © Crown copyright and database right, and Royal Mail data © Royal Mail copyright and database right.
+- Street lists for the address lookup (`assets/addr`): ONS Postcode Directory (February 2026) and OS Open Names (April 2026), Open Government Licence v3.0, taken from the npm package `uk-address-lookup` 0.1.0. Contains OS data © Crown copyright and database right 2026; contains Royal Mail data © Royal Mail copyright and database right 2026. Northern Ireland is left out.
 - The Law Society's TA forms and notes are not included. The form tools work on licensed copies a firm already holds, and their guidance is written in plain English of my own.
 - Fonts: Cormorant Garamond, Manrope and JetBrains Mono, under the SIL Open Font License (see `assets/fonts`).

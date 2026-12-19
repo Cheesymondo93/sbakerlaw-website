@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camera Text Capture | S Baker Law</title>
+  <meta name="description" content="Take a photo of a letter or form with your phone, tap the text to put it in your own columns of names, dates and addresses, check addresses against the postcode, and send the rows to the letter writer. Read in your browser; nothing is uploaded.">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://sbakerlaw.co.uk/camera-capture.html">
+  <meta property="og:title" content="Camera Text Capture | S Baker Law">
+  <meta property="og:description" content="Photo to columns of names, dates and addresses, read in your browser.">
+  <meta property="og:url" content="https://sbakerlaw.co.uk/camera-capture.html">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23050505'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23c9a45c' stroke-width='2'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='24' fill='%23f1ede4' text-anchor='middle'%3ESB%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fees.css">
+  <link rel="stylesheet" href="steps.css">
+  <link rel="stylesheet" href="capture.css?v=20261219a">
+</head>
+<body class="page-bg tool-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="bg" aria-hidden="true">
+    <canvas class="bg__steam" id="steam"></canvas>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header__inner">
+      <a class="brand" href="./" aria-label="S Baker Law, Conveyancing Utilities, home">
+        <span class="brand__mark" aria-hidden="true">SB</span>
+        <span class="brand__name">S BAKER LAW</span>
+        <span class="brand__sub">Camera capture</span>
+      </a>
+
+      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+        <span class="sr-only">Menu</span><span class="nav-toggle__bar"></span>
+      </button>
+
+      <nav id="site-nav" class="nav" aria-label="Primary">
+        <a href="./#tools">Tools</a>
+        <div class="nav__drop">
+          <button class="nav__drop-btn is-current" aria-expanded="false" aria-controls="res-menu">Resources</button>
+          <ul id="res-menu" class="nav__drop-panel">
+            <li><a href="call-log.html">Daily Call Log</a></li>
+            <li><a href="scan-table.html">Scanned Form to Table</a></li>
+            <li><a href="mirror-will.html">Mirror Will</a></li>
+            <li><a href="camera-capture.html" aria-current="page">Camera Text Capture</a></li>
+            <li><a href="letter-writer.html">Standard Letter Writer</a></li>
+          </ul>
+        </div>
+        <a href="about.html">About</a>
+        <span class="nav__contact">
+          <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+          <button class="copy-btn" data-copy="contact@sbakerlaw.co.uk" aria-label="Copy email address">Copy</button>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap main fee cc">
+    <div class="fee__intro">
+      <p class="eyebrow">Camera Text Capture</p>
+      <h1>From a photo to a row of names, dates and addresses</h1>
+      <p>Choose your columns and what each one holds, then take a photo of a letter, form or envelope with your phone. Tap the text on the photo to drop it into each column in turn. Dates, names, telephone numbers and addresses are tidied as they go in, and addresses are checked against the postcode. Build up a table one photo at a time, copy it into Excel or send it to the <a class="text-link" href="letter-writer.html">Standard Letter Writer</a>.</p>
+      <p class="fee__notice"><strong>Check each value before you add it.</strong> Reading a photo is never perfect, especially handwriting, small print and photos taken at an angle. Values filled in by the page rather than by you are shown in gold until you change or accept them.</p>
+    </div>
+
+    <!-- 1. columns -->
+    <section class="cc-sec" aria-labelledby="cc-h1">
+      <h2 class="cc-h" id="cc-h1"><span class="cc-n">1</span>Your columns</h2>
+      <div class="cc-top">
+        <label class="f-field cc-field">
+          <span class="f-label">Start from</span>
+          <select id="cc-preset">
+            <option value="">Keep my columns</option>
+            <option value="client">Client details</option>
+            <option value="letter">Letter to a client</option>
+            <option value="firm">Other side&rsquo;s solicitors</option>
+            <option value="blank">Start again with one column</option>
+          </select>
+        </label>
+        <button type="button" class="f-btn cc-cols-btn" id="cc-cols-btn" aria-expanded="false" aria-controls="cc-cols-edit">Change the columns</button>
+      </div>
+      <ol class="cc-colsum" id="cc-colsum" aria-label="Columns, in order"></ol>
+      <div class="cc-cols-edit" id="cc-cols-edit" hidden>
+        <p class="cc-hint">The order here is the order of the table and the order the page asks for each value. What a column holds decides how its text is tidied: a date becomes DD/MM/YYYY, a name gets capital letters, an address is laid out line by line with its postcode checked.</p>
+        <ol class="cc-cols" id="cc-cols"></ol>
+        <button type="button" class="f-btn" id="cc-col-add">Add a column</button>
+        <p class="cc-hint">Your columns are saved in this browser. The values you capture are not.</p>
+      </div>
+    </section>
+
+    <!-- 2. photo -->
+    <section class="cc-sec" aria-labelledby="cc-h2">
+      <h2 class="cc-h" id="cc-h2"><span class="cc-n">2</span>The photo</h2>
+      <div class="cc-shoot" id="cc-shoot">
+        <label class="f-btn f-btn--gold cc-big" for="cc-cam-file">Take a photo<input class="sr-only" id="cc-cam-file" type="file" accept="image/*" capture="environment"></label>
+        <label class="f-btn cc-big" for="cc-pick-file">Choose a photo<input class="sr-only" id="cc-pick-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp"></label>
+        <button type="button" class="f-btn cc-big" id="cc-live-btn">Use the camera on this page</button>
+      </div>
+      <p class="cc-hint">On a phone, <em>Take a photo</em> opens the camera. Hold the page flat, fill the screen with it and keep it square on; good light matters more than a good camera. A photo or scan saved on this device works too.</p>
+
+      <div class="cc-live" id="cc-live" hidden>
+        <video id="cc-video" playsinline muted></video>
+        <div class="cc-live__bar">
+          <button type="button" class="f-btn f-btn--gold" id="cc-snap">Take the photo</button>
+          <button type="button" class="f-btn" id="cc-live-close">Close the camera</button>
+        </div>
+      </div>
+
+      <div class="cc-progress" id="cc-progress" hidden>
+        <div class="cc-progress__bar"><span id="cc-bar"></span></div>
+        <p class="cc-progress__text" id="cc-progress-text" aria-live="polite"></p>
+      </div>
+      <p class="cc-msg" id="cc-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- 3. fill -->
+    <section class="cc-sec" id="cc-fill-sec" aria-labelledby="cc-h3" hidden>
+      <h2 class="cc-h" id="cc-h3"><span class="cc-n">3</span>Put the text in the columns</h2>
+      <div class="cc-work">
+        <div class="cc-view">
+          <div class="cc-photo" id="cc-photo">
+            <canvas id="cc-canvas"></canvas>
+            <div class="cc-boxes" id="cc-boxes"></div>
+          </div>
+          <div class="cc-photo-bar">
+            <button type="button" class="f-btn" id="cc-rotate">Turn the photo</button>
+            <span class="cc-hint" id="cc-photo-note"></span>
+          </div>
+          <h3 class="cc-sub">Text found</h3>
+          <p class="cc-hint">Tap a line, here or on the photo, to put it in the column marked <span class="cc-tag">Filling</span>. Tap more lines to add to an address.</p>
+          <ul class="cc-lines" id="cc-lines"></ul>
+        </div>
+
+        <div class="cc-rec">
+          <div class="cc-rec__head">
+            <h3 class="cc-sub" id="cc-rec-title">New row</h3>
+            <button type="button" class="cc-link" id="cc-auto">Fill in what I can</button>
+          </div>
+          <div id="cc-fields"></div>
+          <div class="cc-rec__bar">
+            <button type="button" class="f-btn f-btn--gold" id="cc-save">Add to the table</button>
+            <button type="button" class="f-btn" id="cc-save-next">Add and take another photo</button>
+            <button type="button" class="f-btn cc-danger" id="cc-discard">Clear this row</button>
+          </div>
+        </div>
+      </div>
+      <div class="cc-now" id="cc-now" aria-hidden="true">
+        <button type="button" class="cc-now__btn" id="cc-now-prev" tabindex="-1" aria-label="Previous column">&lsaquo;</button>
+        <p class="cc-now__text"><span class="cc-tag">Filling</span> <b id="cc-now-col"></b> <span id="cc-now-val"></span></p>
+        <button type="button" class="cc-now__btn" id="cc-now-next" tabindex="-1" aria-label="Next column">&rsaquo;</button>
+      </div>
+    </section>
+
+    <!-- 4. table -->
+    <section class="cc-sec" id="cc-out" aria-labelledby="cc-h4" hidden>
+      <h2 class="cc-h" id="cc-h4"><span class="cc-n">4</span>Your table</h2>
+      <div class="cc-bar">
+        <button type="button" class="f-btn f-btn--gold" id="cc-letters">Write letters from these rows</button>
+        <button type="button" class="f-btn" id="cc-copy">Copy for Excel</button>
+        <button type="button" class="f-btn" id="cc-csv">Download CSV</button>
+        <label class="f-check cc-check"><input type="checkbox" id="cc-heads" checked> Include the column headings</label>
+        <span class="cc-bar__grow"></span>
+        <span class="cc-count" id="cc-count"></span>
+        <button type="button" class="f-btn cc-danger" id="cc-clear">Clear the table</button>
+      </div>
+      <div class="cc-table-wrap">
+        <table class="cc-table">
+          <caption class="sr-only">Rows captured from photos</caption>
+          <thead id="cc-thead"></thead>
+          <tbody id="cc-rows"></tbody>
+        </table>
+      </div>
+      <p class="cc-hint">Untick a row to leave it out of the letters. The table is kept in this tab only, so it is still here if you go to the letter writer and come back, and it goes when you close the tab.</p>
+    </section>
+
+    <section class="fee__notes" aria-labelledby="notes-h">
+      <h2 id="notes-h">How this works</h2>
+      <div class="fee__cols">
+        <div>
+          <h3 class="page-h3">Reading the photo</h3>
+          <p>The photo is drawn in your browser and read with Tesseract, an open-source text recogniser that this site serves itself, so the photo is never uploaded. The camera is only switched on when you ask for it and is turned off as soon as the photo is taken.</p>
+          <p>Each line found is shown as a box over the photo and in a list. Text after a label is kept and the label dropped, so tapping <em>Name: John Smith</em> puts <em>John Smith</em> in the name column. <em>Fill in what I can</em> looks for each column&rsquo;s heading on the page and for anything shaped like a date, postcode, telephone number or email address.</p>
+        </div>
+        <div>
+          <h3 class="page-h3">Tidying and checking</h3>
+          <p>Dates are read day first, as in the UK, and written as DD/MM/YYYY. Names written in capitals are given ordinary capitals (<em>MCDONALD</em> becomes <em>McDonald</em>) and titles lose their full stops. Telephone numbers are spaced in the usual UK way.</p>
+          <p>Addresses are laid out a line at a time with the postcode last. The postcode is looked up, a misread one such as <em>SW2O</em> is corrected to a real postcode, and the street name is compared with the streets in that postcode district, so <em>Yardley Gren Rd</em> becomes <em>Yardley Green Road</em>. The lookup knows streets, not house numbers, which always come from the photo or from you.</p>
+        </div>
+        <div>
+          <h3 class="page-h3">Your data</h3>
+          <p>There is no server behind this page. To check a postcode, the page loads the street list for the whole postcode area, such as every street in <em>SW</em>, from this site, so the full postcode, the photo and the text never leave your device. The street lists are built from the ONS Postcode Directory (February 2026) and OS Open Names (April 2026) under the Open Government Licence: contains OS data &copy; Crown copyright and database right 2026; contains Royal Mail data &copy; Royal Mail copyright and database right 2026; source: Office for National Statistics. Northern Ireland postcodes are not included.</p>
+          <p>Your columns are saved in this browser. Captured rows are kept for this tab only and are cleared when you close it or press <em>Clear the table</em>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</main>
+
+  <footer class="site-footer">
+    <div class="wrap footer__inner">
+      <span class="trust">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        100% Client-Side • Zero Files Uploaded
+      </span>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="about.html">About this site</a>
+      <span class="dot" aria-hidden="true">•</span>
+      <a href="mailto:contact@sbakerlaw.co.uk" class="mono-link">contact@sbakerlaw.co.uk</a>
+      <span class="footer__note">Personal portfolio, not a law firm. Not regulated by the SRA. Illustrative only, not legal advice.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+  <script src="capture-types.js?v=20261219a" defer></script>
+  <script src="addr-lookup.js?v=20261219a" defer></script>
+  <script src="capture.js?v=20261219a" defer></script>
+</body>
+</html>
