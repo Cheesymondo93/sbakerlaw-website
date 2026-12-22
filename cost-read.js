@@ -9,7 +9,7 @@
    ========================================================= */
 (function (root) {
   "use strict";
-  var DIG = 10, POUND = 10, JUNK = 11, NCLS = 12, SIDE = 28, NF = 64;
+  var DIG = 10, POUND = 10, JUNK = 11, PAIR = 12, NCLS = 13, SIDE = 28, NF = 64;
 
   /* ---------- the picture ---------- */
   function toGray(rgba, n) {
@@ -63,7 +63,7 @@
     }
     var want = n * 0.25, acc = 0, strong = 60;
     for (var k = 255; k >= 0; k--) { acc += drops[k]; if (acc >= want) { strong = k; break; } }
-    var bar = Math.max(14, Math.min(55, strong * 0.42)) * (faint ? 0.4 : 1);
+    var bar = Math.max(14, Math.min(55, strong * 0.3)) * (faint ? 0.4 : 1);
     for (var i = 0; i < w * h; i++) { var dk = mean[i] - g[i]; mean[i] = dk > 0 ? dk : 0; ink[i] = dk > bar ? 1 : 0; }
     if (skip) keepFaintParts(ink, mean, w, h, bar);
     ink.depth = mean; // how much darker than the paper each point is
@@ -160,25 +160,41 @@
         var got = null;
         for (var d = 0; d <= REACH && got === null; d++) for (var s = -1; s <= 1; s += 2) {
           var q = Math.round(base(j) + here) + d * s, r = q >= 0 && q < n && ink[idx(q, j)] ? runAt(q, j) : null;
-          if (r && r[1] - r[0] < 7) { got = (r[0] + r[1]) / 2; widths.push(r[1] - r[0] + 1); darks.push(depth[idx(Math.round(got), j)]); break; }
+          if (r && r[1] - r[0] < 7) { got = (r[0] + r[1]) / 2; widths.push(r[1] - r[0] + 1); darks.push([j, depth[idx(Math.round(got), j)]]); break; }
         }
         mids.push(got);
         if (got !== null) { last.push(got - base(j)); if (last.length > 40) last.shift(); if (last.length > 20 && j % 8 === 0) here = Math.max(-DRIFT, Math.min(DRIFT, median(last))); }
       }
       if (!widths.length) return;
-      var lim = median(widths) + 2, dark = darks.sort(function (a, b) { return a - b; })[Math.floor(darks.length * 0.85)] * 1.25 + 14, place = base(0), path = new Float32Array(len);
+      var lim = median(widths) + 2, dark = 255, place = base(0), path = new Float32Array(len);
       list.push({ path: path, w: median(widths) });
+      var wide = [], half = median(widths) / 2, both = new Uint8Array(len), limits = new Float32Array(len);
       for (j = 0; j < len; j++) {
         // the middle of its neighbours, so a figure written across the line cannot drag it off course
         if (j % 10 === 0) { var near = []; for (k = Math.max(0, j - WIN); k < Math.min(len, j + WIN); k += 2) if (mids[k] !== null) near.push(mids[k]); if (near.length > 12) place = median(near); }
         path[j] = place;
+        // how dark the line itself is hereabouts: anything much darker along it is writing
+        if (j % 20 === 0) { near = []; for (k = 0; k < darks.length; k++) if (Math.abs(darks[k][0] - j) < 160) near.push(darks[k][1]); if (near.length > 40) dark = near.sort(function (a, b) { return a - b; })[Math.floor(near.length * 0.85)] * 1.25 + 14; }
+        limits[j] = dark;
         var run = runAt(Math.round(place), j);
-        if (!run || run[1] - run[0] + 1 > lim) continue;
+        if (!run) continue;
+        if (run[1] - run[0] + 1 > lim) { wide.push([j, place, run[0], run[1]]); continue; }
         for (k = run[0]; k <= run[1]; k++) if (depth[idx(k, j)] < dark) out[idx(k, j)] = 0;
       }
+      // Writing touches the line here. It is kept where a stroke goes right across, and otherwise only the writing is.
+      wide.forEach(function (r) { if (r[2] < r[1] - half - 1 && r[3] > r[1] + half + 1) for (k = Math.max(0, r[0] - 2); k <= Math.min(len - 1, r[0] + 2); k++) both[k] = 1; });
+      wide.forEach(function (r) {
+        if (both[r[0]]) return;
+        for (k = Math.max(r[2], Math.floor(r[1] - half)); k <= Math.min(r[3], Math.ceil(r[1] + half)); k++) if (depth[idx(k, r[0])] < limits[r[0]]) out[idx(k, r[0])] = 0;
+      });
     }
     xs.forEach(function (x) { sweep(x, xs.tilt, h, w, function (p, j) { return j * w + p; }, tracks.v); });
     ys.forEach(function (y) { sweep(y, ys.tilt, w, h, function (p, j) { return p * w + j; }, tracks.h); });
+    // nothing is left where two lines cross
+    tracks.v.forEach(function (v) { tracks.h.forEach(function (t) {
+      var x = v.path[Math.min(h - 1, Math.round(t.path[Math.min(w - 1, Math.round(v.path[0]))]))], y = t.path[Math.min(w - 1, Math.round(x))], a = v.w / 2 + 1.5, b = t.w / 2 + 1.5;
+      for (var Y = Math.max(0, Math.ceil(y - b)); Y <= Math.min(h - 1, y + b); Y++) for (var X = Math.max(0, Math.ceil(x - a)); X <= Math.min(w - 1, x + a); X++) out[Y * w + X] = 0;
+    }); });
     out.tracks = tracks;
     return out;
   }
@@ -396,6 +412,8 @@
     comps = comps.filter(function (c) { return !(c.w < 9 && c.h < 9 && by(vl, (c.x0 + c.x1) / 2) && by(hl, (c.y0 + c.y1) / 2)); });
     var sec = { w: w, h: h, gray: gray, ink: clean, vl: vl, hl: hl, comps: comps };
     sec.fh = figureHeight(comps, h);
+    // the outer rule of a double border, cut off at the edge of the section
+    comps = comps.filter(function (c) { return !((c.x0 < sec.fh * 0.25 || c.x1 > w - sec.fh * 0.25) && c.w < sec.fh * 0.3 && c.h > sec.fh * 0.7 && c.px.length > c.w * c.h * 0.6); }); sec.comps = comps;
     var bad = stackedScraps(comps, sec.fh, hl.length); if (bad.length) sec.comps = comps = comps.filter(function (c) { return bad.indexOf(c) < 0; });
     sec.lean = lean(comps, sec.fh, w);
     var g = layout(sec); sec.xs = g.xs; sec.ys = g.ys; sec.rules = g.xs.slice(); sec.split = noSplit(sec.xs);
@@ -410,6 +428,7 @@
     for (var i = 0; i < R * C; i++) cells.push([]);
     function find(a, v) { for (var i = 0; i + 1 < a.length; i++) if (v >= a[i] && v < a[i + 1]) return i; return -1; }
     function put(box) {
+      if (box.h > sec.fh * 1.35 && box.w < sec.fh * 0.22) return; // a stretch of rule, not a figure
       var sx = 0, sy = 0; box.px.forEach(function (p) { sx += p % w; sy += (p / w) | 0; });
       sx /= box.px.length; sy /= box.px.length;
       // writing that strays just past the outside edge still belongs to the last column
@@ -517,23 +536,25 @@
       L.items.push({ img: img, y: label, f: features(img) });
     };
     L.fit = function () {
-      L.reset();
-      var N = L.items.length; if (!N) return;
+      var N = L.items.length; if (!N) { L.reset(); return; }
       var W = L.head.w, B = L.head.b, w0 = net.o, b0 = net.ob, count = {}, i, o, k, norm = 0;
       L.items.forEach(function (s) { count[s.y] = (count[s.y] || 0) + 1; for (k = 0; k < NF; k++) norm += s.f[k] * s.f[k]; });
       norm = norm / N + 1;
       var lam = L.lambda, rate = 1 / (norm * 0.5 * L.strength(N) + lam);
+      var vw = new Float32Array(W.length), vb = new Float32Array(NCLS); // carries on from the last fit, gathering speed as it goes
       for (var it = 0; it < 40; it++) {
         var gw = new Float32Array(NF * NCLS), gb = new Float32Array(NCLS);
         for (i = 0; i < N; i++) {
-          var s = L.items[i], p = logProbs(s.f, L.head), c = L.strength(N) / N;
-          for (o = 0; o < NCLS; o++) { var e = (Math.exp(p[o]) - (o === s.y ? 1 : 0)) * c; gb[o] += e; if (Math.abs(e) > 1e-7) for (k = 0; k < NF; k++) gw[k * NCLS + o] += e * s.f[k]; }
+          var s = L.items[i], p = logProbs(s.f, L.head), c = L.strength(N) / N, m = NCLS, sum = 0;
+          // a figure is only weighed against the other figures, so that learning does not make it see figures in scraps
+          if (s.y < DIG) { m = DIG; for (o = 0; o < m; o++) sum += Math.exp(p[o]); sum = Math.log(sum); }
+          for (o = 0; o < m; o++) { var e = (Math.exp(p[o] - sum) - (o === s.y ? 1 : 0)) * c; gb[o] += e; if (Math.abs(e) > 1e-7) for (k = 0; k < NF; k++) gw[k * NCLS + o] += e * s.f[k]; }
         }
-        for (k = 0; k < W.length; k++) W[k] -= rate * (gw[k] + lam * (W[k] - w0[k]));
-        for (o = 0; o < NCLS; o++) B[o] -= rate * (gb[o] + lam * (B[o] - b0[o]));
+        for (k = 0; k < W.length; k++) W[k] += vw[k] = 0.9 * vw[k] - rate * (gw[k] + lam * (W[k] - w0[k]));
+        for (o = 0; o < NCLS; o++) B[o] += vb[o] = 0.9 * vb[o] - rate * (gb[o] + lam * (B[o] - b0[o]));
       }
     };
-    L.lambda = 5; L.strength = function (n) { return n; };
+    L.lambda = 15; L.strength = function (n) { return n; };
     L.reset();
     return L;
   }
@@ -651,7 +672,7 @@
     for (m = i; m < j; m++) if (!L.pieces[m].cut && L.pieces[m].h > L.dh * 0.62 && !(L.pieces[m + 1] && L.pieces[m + 1].cut)) tallOnes.push(L.pieces[m]);
     for (m = 1; m < tallOnes.length; m++) if (tallOnes[m].x1 - tallOnes[m - 1].x1 > L.dh * 0.1 && tallOnes[m].x0 > tallOnes[m - 1].x0 + L.dh * 0.1) twin++;
     var b = boxOf(px, L.w), s = null;
-    if (b.w <= L.dh * 1.45 && b.h <= L.dh * 2.2 && b.h >= L.dh * 0.42) s = { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, w: b.w, h: b.h, gap: Math.max(0, gap) / L.dh, cut: cuts, dot: dot, twin: twin, img: frame(px, L.w) };
+    if (b.w <= L.dh * 1.7 && b.h <= L.dh * 2.2 && b.h >= L.dh * 0.42) s = { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, w: b.w, h: b.h, gap: Math.max(0, gap) / L.dh, cut: cuts, dot: dot, twin: twin, img: frame(px, L.w) };
     if (s) s.f = features(s.img);
     return (L.memo[k] = s);
   }
@@ -665,7 +686,7 @@
     if (p.h < dh * 0.42) out.push({ t: "", s: p.px.length < dh * dh * 0.012 ? -0.7 : -2.2 });
     return out;
   }
-  var CUT = 0.6, GAP = 5, DOT = 2.5, TWIN = 2; // costs of an odd cut, a wide join and a swallowed point, set by trial
+  var CUT = 0.6, GAP = 5, DOT = 2.5, TWIN = 2, TWO = 1.5; // costs of an odd cut, a wide join and a swallowed point, set by trial
   function loose(L, i) { return !L.pieces[i].cut && smallMark(L, i).some(function (o) { return o.t && o.s > -0.5; }); }
   function spanScore(s) { return -s.cut * CUT - s.gap * GAP - s.dot * DOT - s.twin * TWIN; }
 
@@ -686,6 +707,9 @@
     var L = lattice(boxes, sec), n = L.pieces.length, beams = [[{ s: 0, m: [] }]], K = split ? 24 : 12, i, j;
     // nothing at all in the pence box: the amount is whole pounds
     var noPence = split && !L.pieces.some(function (p) { return p.h > L.dh * 0.4 && (p.x0 + p.x1) / 2 > split; });
+    // a dash, or one in each box
+    var flat = L.pieces.concat(boxes).some(function (p) { return p.w > sec.fh * 0.28 && p.w > p.h * 1.8 && p.h < sec.fh * 0.4; });
+    if (flat && !boxes.some(function (p) { return p.h > sec.fh * 0.42; })) return { L: L, dash: true, agree: 1, reads: [{ text: "0.00", marks: [], p: 1 }] };
     if (crossedOut(boxes, sec.w, sec.fh)) return { L: L, crossed: true, agree: 1, reads: [{ text: "0.00", marks: [], p: 1 }] };
     // specks and scraps, with nothing among them big enough to be a figure or a dash, are not writing
     if (!L.pieces.some(function (p) { return p.h > sec.fh * 0.42 || p.w > sec.fh * 0.3; })) return { L: L, blank: true, reads: [{ text: "", marks: [], p: 1 }] };
@@ -698,6 +722,12 @@
       for (j = i + 1; j <= Math.min(n, i + 6); j++) {
         var s = spanOf(L, i, j); if (!s) continue;
         var lp = logProbs(s.f, head), base = spanScore(s), order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(function (a, b) { return lp[b] - lp[a]; }).slice(0, 3);
+        // 00 run together in one stroke is read as a pair, with half the patch each
+        if (s.w > L.dh * 0.35) {
+          var half = (s.x0 + s.x1) / 2, pp = Math.exp(lp[PAIR]), ps = lp[PAIR] - TWO - s.cut * CUT - s.gap * GAP * 0.5 - s.dot * DOT;
+          B.forEach(function (f) { beams[j].push({ s: f.s + ps, m: f.m.concat([{ t: "0", x0: s.x0, y0: s.y0, x1: half, y1: s.y1, p: pp }, { t: "0", x0: half, y0: s.y0, x1: s.x1, y1: s.y1, p: pp }]) }); });
+        }
+        if (s.w > L.dh * 1.45) continue;
         order.forEach(function (d) { B.forEach(function (f) { push(j, f, { t: String(d), i: i, j: j, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, p: Math.exp(lp[d]) }, lp[d] + base); }); });
         B.forEach(function (f) {
           if (!f.m.some(function (m) { return /\d/.test(m.t); })) push(j, f, { t: "£", x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, p: Math.exp(lp[POUND]) }, lp[POUND] + base);
@@ -774,7 +804,8 @@
           var s = spanOf(L, i, j); if (!s) continue;
           var lp = logProbs(s.f, head);
           if (k === 0) to(j, 0, lp[POUND] + spanScore(s), null);
-          if (k < t.length) to(j, k + 1, Math.max(-4.5, lp[+t[k]]) + spanScore(s), { img: s.img, y: +t[k], lp: lp[+t[k]], whole: !L.pieces[i].cut && !(L.pieces[j] && L.pieces[j].cut) });
+          if (t[k] === "0" && t[k + 1] === "0" && s.w > L.dh * 0.35) to(j, k + 2, Math.max(-6, lp[PAIR]) - s.cut * CUT - s.gap * GAP * 0.5 - s.dot * DOT, { img: s.img, y: PAIR, lp: lp[PAIR], whole: !L.pieces[i].cut && !(L.pieces[j] && L.pieces[j].cut) });
+          if (k < t.length && s.w <= L.dh * 1.45) to(j, k + 1, Math.max(-4.5, lp[+t[k]]) + spanScore(s), { img: s.img, y: +t[k], lp: lp[+t[k]], whole: !L.pieces[i].cut && !(L.pieces[j] && L.pieces[j].cut) });
         }
       }
       var e = D[n][t.length]; if (e && (!best || e.s / t.length > best.s)) best = { s: e.s / t.length, e: e, n: t.length };
@@ -813,6 +844,7 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function saveLearning(L) {
     var figures = {}; for (var d = 0; d < DIG; d++) figures[d] = shuffle(L.items.filter(function (s) { return s.y === d; }).map(function (s) { return packImg(s.img); }));
+    figures["00"] = shuffle(L.items.filter(function (s) { return s.y === PAIR; }).map(function (s) { return packImg(s.img); }));
     return { what: "Cost Sheet Checker handwriting file", version: 1, note: "Small pictures of single figures, grouped by figure and shuffled. No amounts, names or page images.",
       figuresRead: L.seen, figuresRight: L.right, misread: L.mix, figures: figures };
   }
@@ -820,6 +852,7 @@
     if (!o || o.version !== 1 || !o.figures) throw new Error("format");
     var add = [];
     for (var d = 0; d < DIG; d++) [].concat(o.figures[d] || []).slice(-MAX_EACH).forEach(function (t) { add.push([unpackImg(String(t)), d]); });
+    [].concat(o.figures["00"] || []).slice(-MAX_EACH).forEach(function (t) { add.push([unpackImg(String(t)), PAIR]); });
     add.forEach(function (a) { L.add(a[0], a[1]); });
     L.seen += Math.max(0, +o.figuresRead || 0); L.right += Math.max(0, +o.figuresRight || 0);
     Object.keys(o.misread || {}).forEach(function (k) { if (/^\d>\d$/.test(k)) L.mix[k] = (L.mix[k] || 0) + (+o.misread[k] || 0); });

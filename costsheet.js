@@ -33,7 +33,7 @@
   }
   function reader() {
     if (!ready) {
-      ready = script("cost-model.js?v=20261222b", function () { return !!window.SBL_COST_MODEL; }).then(function () {
+      ready = script("cost-model.js?v=20261222f", function () { return !!window.SBL_COST_MODEL; }).then(function () {
         S.loadModel(window.SBL_COST_MODEL); learn = S.learner();
       });
       ready.catch(function () { ready = null; });
@@ -388,7 +388,7 @@
   }
   function readAt(q) {
     var split = splitOf(q.c), r = S.readCell(cells[q.r * roles.length + q.c], sec, learn.head, split), seen = {};
-    r.list = r.reads.map(function (x) { return { v: r.crossed ? nil(roles[q.c]) : shape(x.text, roles[q.c], split), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
+    r.list = r.reads.map(function (x) { return { v: r.crossed || r.dash ? nil(roles[q.c]) : shape(x.text, roles[q.c], split), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
     return r;
   }
   function nil(role) { return role === "num" ? "" : $("cs-pence").value === "none" ? "0" : "0.00"; }
@@ -483,7 +483,7 @@
     if (c.taught) c.taught.forEach(function (s) { var i = learn.items.indexOf(s); if (i > -1) learn.items.splice(i, 1); }); // corrected: unlearn the first answer
     if (first) c.first = { v: guess, others: r.list.slice(1, 4).map(function (x) { return x.v; }), blank: !!r.blank, crossed: !!r.crossed, dash: !!r.dash };
     c.taught = []; c.v = v; c.state = same ? "ok" : "typed";
-    if (/\d/.test(v) && !r.blank && !r.crossed) {
+    if (/\d/.test(v) && !r.blank && !r.crossed && !r.dash) {
       S.alignTo(r, v, learn.head).forEach(function (g) { learn.add(g.img, g.y); c.taught.push(learn.items[learn.items.length - 1]); });
       var a = v.replace(/\D/g, ""), b = guess.replace(/\D/g, "");
       if (first && a.length === b.length) for (var i = 0; i < a.length; i++) { learn.seen++; if (a[i] === b[i]) learn.right++; else learn.mix[b[i] + ">" + a[i]] = (learn.mix[b[i] + ">" + a[i]] || 0) + 1; }
