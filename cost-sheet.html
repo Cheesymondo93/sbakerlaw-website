@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="steps.css">
-  <link rel="stylesheet" href="costsheet.css?v=20261222b">
+  <link rel="stylesheet" href="costsheet.css?v=20261222d">
 </head>
 <body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -185,6 +185,14 @@
       <p class="cs-hint">Load the file at step 1 next time and it carries on from here. Keep one file for each person's writing. It holds small pictures of single figures, grouped and shuffled, and a count of which were misread. It holds no amounts, names or picture of the page.</p>
     </section>
 
+    <!-- for looking into a sheet that read badly -->
+    <section class="cs-sec" id="cs-trace" aria-labelledby="cs-h-s" hidden>
+      <h2 class="cs-h" id="cs-h-s">If the page read this sheet badly</h2>
+      <p>This saves a picture of the section you marked, with the lines found, the first guesses and what you entered, so that the reading can be tested and put right.</p>
+      <div class="cs-bar"><button type="button" class="f-btn" id="cs-trace-save">Save the section file</button></div>
+      <p class="cs-hint">Unlike the handwriting file, it shows whole amounts and anything else inside the marked section. Pass it on only if you are free to share them. It goes to your own downloads folder and nowhere else.</p>
+    </section>
+
     <section class="fee__notes" aria-labelledby="notes-h">
       <h2 id="notes-h">How this works</h2>
       <div class="fee__cols">
@@ -198,7 +206,7 @@
         </div>
         <div>
           <h3 class="page-h3">Your data</h3>
-          <p>There is no server behind this page. The scan, the figures and the table stay in this tab and are gone when you clear or close it, and the page's security settings stop it from sending anything. The handwriting file is only made when you save it, and goes to your own downloads folder.</p>
+          <p>There is no server behind this page. The scan, the figures and the table stay in this tab and are gone when you clear or close it, and the page's security settings stop it from sending anything. The handwriting file and the section file are only made when you save them, and go to your own downloads folder.</p>
         </div>
       </div>
     </section>
@@ -221,6 +229,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
   <script src="cost-read.js?v=20261222c" defer></script>
-  <script src="costsheet.js?v=20261222c" defer></script>
+  <script src="costsheet.js?v=20261222d" defer></script>
 </body>
 </html>
