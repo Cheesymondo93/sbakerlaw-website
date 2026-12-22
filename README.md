@@ -17,7 +17,7 @@ Small, practical tools for residential conveyancing files in England and Wales, 
 | `enquiries.html` | Builds pre-contract enquiries from suggested wording, with an optional title register check. |
 | `title-extractor.html` | Pulls the title number, official copy date and time, proprietors, address, lease date, local authority and charges out of an official copy, each ready to copy into a contract. |
 | `budget-calculator.html` | Works out the cost of a sale, purchase or both, including SDLT and the HMLR fee. |
-| `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. |
+| `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. Presets take the TA6, TA7 and TA10 completed online with the scanned signed pages, work out which is which, swap in the signed pages and save each form separately (`ta-signed.js`). |
 
 Under the Resources menu:
 
@@ -34,7 +34,7 @@ Under the Resources menu:
 - Plain HTML, CSS and JavaScript, with no framework, build step or back-end. Hosted on GitHub Pages.
 - Everything runs in the browser. No file or answer is uploaded, there are no analytics or cookies, and fonts are served from this site. The file checklist, the form pre-filler, the call log, the camera capture's column choices and the letter writer's firm details keep a small amount in the browser's own storage, which can be cleared from the page.
 - The PDF tools use [pdf-lib](https://pdf-lib.js.org/) and [PDF.js](https://mozilla.github.io/pdf.js/), copied into `assets/js`.
-- Scanned Form to Table reads text with [Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and its English model, copied into `assets/js/ocr` (Apache License 2.0), so no page image leaves the browser.
+- Scanned Form to Table, Camera Text Capture and the TA form presets read text with [Tesseract.js](https://github.com/naptha/tesseract.js) 7.0.0 and its English model, copied into `assets/js/ocr` (Apache License 2.0), so no page image leaves the browser.
 - Rates and fees (SDLT, HMLR Scale 1, firms' prices) each carry the date they were read and a link to the source. They need checking again after each Budget or fee change.
 - `tools/build-address-data.py` builds the street lists in `assets/addr`, one file per postcode area, so the address lookup asks this site for an area such as `SW` and never for a full postcode.
 - `tools/build-postcode-data.py` builds the postcode tables from ONS open data and HM Land Registry's list of migrated councils.
