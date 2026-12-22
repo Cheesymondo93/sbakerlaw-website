@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Privacy: this policy blocks ALL network requests. Nothing you open here can be uploaded anywhere. -->
+<!-- Privacy: this policy stops the page sending anything anywhere. Its scripts, including the text reader for scanned pages, load from this site only. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>PDF Combiner &amp; Editor | S Baker Law</title>
-<meta name="description" content="Merge, reorder, rotate, split, fill in and annotate PDFs entirely in your browser. A strict security policy blocks every network request, so files never leave your device.">
+<meta name="description" content="Merge, reorder, rotate, split, fill in and annotate PDFs entirely in your browser. Puts scanned signed pages into the TA6, TA7 and TA10. Files never leave your device.">
 <meta name="theme-color" content="#050505">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://sbakerlaw.co.uk/pdf-merger.html">
@@ -130,6 +130,42 @@ textarea.fld{resize:none;line-height:1.15}
 .ann-input{position:absolute;font-family:Helvetica,Arial,sans-serif;border:1px solid #2f6fec;background:rgba(255,255,255,.95);padding:0 2px;line-height:1;outline:none;min-width:80px;color:#111}
 .ghost{position:absolute;border:1.5px dashed #2f6fec;pointer-events:none}
 .hint{font-size:12px;color:var(--muted)}
+/* TA form presets */
+#preset,#ePreset{width:104px}
+#taDlg{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line2);border-radius:var(--radius);background:var(--bg);color:var(--text);overflow:hidden}
+#taDlg[open]{display:flex;flex-direction:column}
+#taDlg::backdrop{background:rgba(10,12,18,.6)}
+#taDlg [hidden]{display:none}
+.ta-top,.ta-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;background:var(--panel)}
+.ta-top{justify-content:space-between;border-bottom:1px solid var(--line)}
+.ta-top h2{margin:0;font:500 24px/1.15 var(--serif)}
+.ta-foot{border-top:1px solid var(--line);justify-content:flex-end}
+.ta-foot label{white-space:normal}
+#taRef{width:215px}
+#taStatus{flex:1 1 100%;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#taStatus:not(:has(#taMsg:not(:empty))){display:none}
+#taStatus .prog{height:4px;margin-top:6px;background:var(--line);border-radius:2px;overflow:hidden}
+#taStatus .prog i{display:block;height:100%;width:0;background:var(--accent)}
+.ta-body{flex:1;min-height:0;overflow:auto;padding:16px}
+#taDrop{border:1px dashed var(--line2);border-radius:var(--radius);padding:36px 20px;text-align:center}
+#taDrop p{margin:0 auto 14px;max-width:52ch}
+#taDrop.small{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;text-align:left}
+#taDrop.small p{margin:0;font-size:13px;color:var(--muted)}
+#taDrop.hot{border-color:var(--accent);background:var(--accent-weak)}
+.ta-card{margin-top:14px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.ta-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;margin-bottom:12px}
+.ta-head h3{margin:0;font-size:15px}
+.ta-head span{font-size:12px;overflow-wrap:anywhere}
+.ta-row{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:10px}
+.ta-fig{margin:0;width:200px;font-size:12px}
+.ta-fig figcaption{margin:6px 0;overflow-wrap:anywhere}
+.ta-fig.gone .thumb{opacity:.4}
+.ta-fig.gone figcaption{color:var(--danger)}
+.ta-fig.new .thumb{outline:2px solid var(--accent)}
+.ta-pick{display:block;white-space:normal}
+.ta-pick select{width:100%;margin-top:3px}
+.ta-note{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.ta-note.warn{color:var(--danger)}
 @media (max-width:700px){ .hide-sm{display:none} #grid{padding:10px;gap:10px} }
 </style>
 </head>
@@ -143,12 +179,13 @@ textarea.fld{resize:none;line-height:1.15}
   </a>
   <button id="bAdd" class="primary" title="Add PDF or image files">Add files</button>
   <button id="bAddFlat" title="Import as flattened images: bakes in form-field values and annotations so they can't be changed">Add &amp; flatten</button>
+  <select id="preset" aria-label="Presets" title="Import a set of forms and their scanned signed pages in one go"><option value="">Presets…</option><option value="leasehold">Leasehold sale: TA6, TA7 and TA10 with signed pages</option><option value="freehold">Freehold sale: TA6 and TA10 with signed pages</option><option value="any">Any TA6, TA7 or TA10 with signed pages</option></select>
   <span class="sep"></span>
   <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="bRedo" title="Redo (Ctrl+Y)">Redo</button>
   <button id="bClear" class="danger" title="Remove everything">Clear all</button>
   <span class="grow"></span>
-  <span class="badge" title="A Content-Security-Policy blocks every network request from this page. Your files are processed in this browser tab only and are never uploaded.">Offline · files never leave this device</span>
+  <span class="badge" title="Your files are processed in this browser tab only and are never uploaded. A Content-Security-Policy stops the page sending data anywhere.">Files never leave this device</span>
   <a class="navbtn" href="./" title="Back to all tools">Home</a>
   <button id="themeBtn" type="button" aria-pressed="false" aria-label="Switch to light mode" title="Light / dark">
     <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
@@ -192,8 +229,9 @@ textarea.fld{resize:none;line-height:1.15}
       <div class="row">
         <button class="primary" id="eAdd">Add files</button>
         <button id="eAddFlat">Add &amp; flatten</button>
+        <select id="ePreset" aria-label="Presets"><option value="">Presets…</option><option value="leasehold">Leasehold sale: TA6, TA7 and TA10 with signed pages</option><option value="freehold">Freehold sale: TA6 and TA10 with signed pages</option><option value="any">Any TA6, TA7 or TA10 with signed pages</option></select>
       </div>
-      <p style="font-size:12px">This page has no server and can't make network requests, so your files stay on this device. Close the tab and everything is gone. To split a pack, select the pages you want and export &ldquo;selected pages&rdquo;.</p>
+      <p style="font-size:12px">This page has no server and sends nothing, so your files stay on this device. The TA form presets load a text reader from this site to read scanned pages. Close the tab and everything is gone. To split a pack, select the pages you want and export &ldquo;selected pages&rdquo;.</p>
       <p style="font-size:12px">Personal portfolio, not a law firm. Not regulated by the SRA. Not legal advice.</p>
     </div>
   </div>
@@ -246,6 +284,25 @@ textarea.fld{resize:none;line-height:1.15}
 <div id="drop"><div data-z="add">Add pages<small>keeps text selectable and fields editable</small></div><div data-z="flat">Add &amp; flatten<small>bakes form values in as images</small></div></div>
 <div id="busy"><div class="card"><div id="busyMsg">Working…</div><div class="prog"><i id="busyBar"></i></div></div></div>
 <div id="toasts"></div>
+
+<dialog id="taDlg" aria-labelledby="taTitle">
+  <div class="ta-top"><h2 id="taTitle"></h2><button id="taClose">Close</button></div>
+  <div class="ta-body">
+    <div id="taDrop">
+      <p>Add the forms completed online and the scanned signed pages together, in any order. The signed pages can be one scan or several.</p>
+      <button id="taAdd" class="primary">Choose files</button>
+    </div>
+    <div id="taList"></div>
+  </div>
+  <div class="ta-foot">
+    <div id="taStatus"><span id="taMsg" role="status"></span><div class="prog" id="taProg" hidden><i id="taBar"></i></div></div>
+    <label>Client or reference <input id="taRef" type="text" placeholder="optional, for the file name"></label>
+    <label>Save as <select id="taMode"><option value="each">a separate PDF for each form</option><option value="one">one combined PDF</option></select></label>
+    <button id="taOpen" title="Put the finished forms into the page grid for more changes">Open in the editor</button>
+    <button id="taSave" class="primary">Save PDF</button>
+  </div>
+  <input type="file" id="taFiles" multiple accept="application/pdf,.pdf,image/*" hidden>
+</dialog>
 <input type="file" id="fileIn" multiple accept="application/pdf,.pdf,image/*" hidden>
 
 <script src="assets/js/pdf.min.js"></script>
@@ -1191,5 +1248,6 @@ renderGrid();
 $('eAdd').onclick=()=>pick(false); $('eAddFlat').onclick=()=>pick(true);
 
 </script>
+<script src="ta-signed.js?v=20261222a"></script>
 </body>
 </html>
