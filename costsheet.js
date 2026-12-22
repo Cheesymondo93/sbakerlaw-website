@@ -62,6 +62,7 @@
   /* ---------- 1. opening the scan ---------- */
   function openFile(file) {
     if (!file) return;
+    if (/\.json$/i.test(file.name)) { openLearning(file); return; }
     var isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
     if (!isPdf && !/\.(jpe?g|png)$/i.test(file.name) && !/^image\/(jpeg|png)$/.test(file.type)) { msg("Choose a PDF, or a JPEG or PNG image."); return; }
     if (hasWork() && !confirmNew) { confirmNew = true; msg("The sheet below is still open. Choose the scan again to replace it. What has been learned is kept."); return; }
@@ -550,7 +551,7 @@
   function columnTotal(c, kind) { var s = 0; kinds.forEach(function (k, r) { if (k === kind) s += pence(data[r][c]); }); return s; }
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
   function drawTable() {
-    $("cs-trace").hidden = !sec;
+    showTrace();
     var on = data.length && sec; $("cs-out").hidden = !on; if (!on) return;
     var cols = shown(), tr = el("tr"), head = $("cs-thead"), body = $("cs-rows");
     head.textContent = ""; tr.appendChild(el("th", "", "cs-l"));
@@ -635,7 +636,7 @@
     var old = function () { var t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* blocked */ } t.remove(); if (ok) done(); else b.textContent = "Could not copy"; };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, old); else old();
   });
-  function clearSheet() { sec = cells = pic = res = null; data = []; queue = []; at = 0; roles = []; kinds = []; lineSel = null; $("cs-roles").textContent = ""; allow("grid", false); allow("read", false); $("cs-out").hidden = $("cs-trace").hidden = true; hidePop(); }
+  function clearSheet() { sec = cells = pic = res = null; data = []; queue = []; at = 0; roles = []; kinds = []; lineSel = null; $("cs-roles").textContent = ""; allow("grid", false); allow("read", false); $("cs-out").hidden = true; showTrace(); hidePop(); }
   $("cs-clear").addEventListener("click", function () {
     var b = this; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again to clear"; setTimeout(function () { delete b.dataset.sure; b.textContent = "Clear the sheet"; }, 3500); return; }
     clearSheet(); if (doc && doc.pdf) doc.pdf.destroy(); doc = page = null; allow("section", false); go("scan"); msg("The scan and the table have been cleared. What was learned of the handwriting is kept until you forget it or close the tab.");
@@ -664,7 +665,9 @@
   }
   // The section as the reader sees it, what it found there and what the user made of it. Only the marked section goes in:
   // not the rest of the page, nor the name of the scan.
-  $("cs-trace-save").addEventListener("click", function () {
+  // A browser can hold on to an older copy of the page for a few minutes after an update, so this part may not be there
+  function showTrace() { if ($("cs-trace")) $("cs-trace").hidden = !sec; }
+  if ($("cs-trace-save")) $("cs-trace-save").addEventListener("click", function () {
     if (!sec) return;
     saveJson("cost-sheet-section", {
       what: "Cost Sheet Checker section file", version: 1, note: "Holds a picture of the marked section and the whole amounts read from it.",
@@ -680,13 +683,18 @@
     learn = S.learner(); drawLearning(); $("cs-know-state").textContent = "";
   });
   $("cs-learn-file").addEventListener("change", function () {
-    var f = this.files[0], st = $("cs-know-state"); this.value = ""; if (!f) return;
+    var f = this.files[0]; this.value = ""; if (!f) return;
+    // a scan chosen with this button is opened as the scan
+    if (/\.(pdf|jpe?g|png)$/i.test(f.name)) openFile(f); else openLearning(f);
+  });
+  function openLearning(f) {
+    var st = $("cs-know-state");
     if (f.size > 3e6) { st.textContent = "That is not a handwriting file from this page."; return; }
     Promise.all([f.text(), reader()]).then(function (r) {
       var fresh = S.learner(), n = S.loadLearning(fresh, JSON.parse(r[0])); // loaded whole or not at all
       learn = fresh; st.textContent = n + " figures loaded from " + f.name + "."; drawLearning();
     }).catch(function (e) { st.textContent = e && e.message === "assets" ? "Part of the page could not be loaded. Please refresh and try again." : "That is not a handwriting file from this page."; });
-  });
+  }
 
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (panel === "section") drawPage(); if (panel === "grid") drawGrid(); if (panel === "read" && queue[at]) { drawZoom(queue[at], res.list[0]); drawMap(queue[at]); } }, 120); });
 })();
