@@ -155,7 +155,6 @@
     ["surname", "Surname for the heading"],
     ["sellerAddr", "Sellers' address"],
     ["propAddr", "Property address"],
-    ["regAddr", "Address as printed on the register"],
     ["firstLine", "First line of the address"],
     ["titleNo", "Title number"],
     ["ocDate", "Date of the official copy"],

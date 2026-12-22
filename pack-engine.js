@@ -21,7 +21,7 @@
 
   var LABELS = {
     clients: "Sellers' names", all: "“All” or “both”", surname: "Sellers' surname", sellerAddr: "Sellers' address",
-    propAddr: "Property address", regAddr: "Address as on the register", firstLine: "First line of the address",
+    propAddr: "Property address", firstLine: "First line of the address",
     titleNo: "Title number", ocTime: "Time of the official copy", ocDate: "Date of the official copy", lease: "Lease date",
     price: "Purchase price", ref: "File reference", sol: "Buyer's solicitor", today: "Date of the documents",
     lender: "Lender", chargeDate: "Date of the charge", charge: "Registered charge wording"
@@ -53,7 +53,7 @@
     var part = /^(?:(?:flat|apartment|apt|unit|maisonette|room|studio|plot)\b.*|\d+[A-Za-z]?|(?:ground|first|second|third|top|upper|lower|basement|garden)\b.*(?:flat|floor|maisonette))$/i.test(bits[0]);
     return bits.slice(0, part ? 2 : 1).join(", ");
   }
-  function bracketless(s) { return squash(s).replace(/,?\s*\(\s*([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\s*\)/i, " $1"); }
+  function bracketless(s) { return squash(s).replace(/,?\s*\(\s*([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\s*\)/gi, " $1"); }
 
   /* Each value comes back with where it was read, or an explanation of why it is blank */
   function fromRegister(text) {
@@ -67,18 +67,9 @@
     put("ocDate", r.ocDate.value, r.ocDate.ok ? entry(r.ocDate) : r.ocDate.note);
     put("lease", r.lease.value, r.lease.ok ? [entry(r.lease), r.lease.note].filter(Boolean).join(". ") : r.lease.note);
 
-    // the property: once as printed, with the postcode in brackets, and once as an ordinary address
-    var plain = r.address.value, printed = plain;
-    if (sum.address) {
-      var e = P.entries.filter(function (x) { return (x.sec || "") + (x.n || "") === sum.refs.address; })[0];
-      var at = e ? e.text.indexOf(sum.address) : -1;
-      if (at > -1) {
-        var tail = /^[\s,]*\(?\s*[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\s*\)?/i.exec(e.text.slice(at + sum.address.length));
-        printed = sum.address + (tail ? tail[0].replace(/\s+$/, "") : "");
-      }
-    }
+    // the register prints the postcode in brackets; the documents never do
+    var plain = bracketless(r.address.value);
     put("propAddr", plain, r.address.ok ? entry(r.address) : r.address.note);
-    put("regAddr", r.address.ok ? printed : "", r.address.ok ? entry(r.address) + ", as printed" : r.address.note);
     put("firstLine", firstLine(sum.address), r.address.ok ? "From the property address" : r.address.note);
 
     // the sellers, and the address the register gives for them
@@ -171,7 +162,7 @@
     if (/(?:REGISTER|OFFICIAL COPY|OFFICE COPY)\b.*\bTIME|TIME OF (?:THE )?(?:REGISTER|OFFICIAL)/.test(s)) return { key: "ocTime" };
     if (/(?:REGISTER|OFFICIAL COPY|OFFICE COPY)\b.*\bDATE|DATE OF (?:THE )?(?:REGISTER|OFFICIAL)/.test(s)) return { key: "ocDate", eg: s };
     if (/FIRST LINE/.test(s)) return { key: "firstLine" };
-    if (/ADDRESS/.test(s)) return /REGISTER/.test(s) ? { key: "regAddr" } : /^(?:CLIENT|SELLER|PROPRIETOR|OWNER|VENDOR)/.test(s) ? { key: "sellerAddr" } : /E-?MAIL|BUYER|SOL/.test(s) ? null : { key: "propAddr" };
+    if (/ADDRESS/.test(s)) return /^(?:CLIENT|SELLER|PROPRIETOR|OWNER|VENDOR)/.test(s) ? { key: "sellerAddr" } : /E-?MAIL|BUYER|SOL/.test(s) ? null : { key: "propAddr" };
     if (/PRICE/.test(s) && !/CONTENTS|CHATTELS/.test(s)) return { key: "price" };
     if (/^(?:CURRENT |TODAY'?S? ?)(?:DATE)?/.test(s)) return { key: "today" };
     if (/^(?:BUYER'?S'? )?SOL(?:ICITOR)?'?S?'? NAME/.test(s)) return { key: "sol" };
