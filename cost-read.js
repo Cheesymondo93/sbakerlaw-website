@@ -44,7 +44,9 @@
     return out;
   }
   // Ink is whatever is darker than the paper around it, so shadows on a photo do not matter
-  function findInk(g, w, h, faint) {
+  // faint: a lower bar, for finding rules. skip: points to leave out when judging how dark the writing is, so that
+  // black printed rules do not set a bar that thin or light pen strokes cannot reach.
+  function findInk(g, w, h, faint, skip) {
     var I = new Float64Array((w + 1) * (h + 1)), x, y, s;
     for (y = 0; y < h; y++) for (x = 0, s = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; }
     var R = Math.max(12, Math.round(Math.max(w, h) / 45)), ink = new Uint8Array(w * h);
@@ -56,16 +58,29 @@
         var x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
         var mu = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0));
         mean[y * w + x] = mu;
-        var d = mu - g[y * w + x]; if (d > 14) { drops[Math.min(255, d | 0)]++; n++; }
+        var d = mu - g[y * w + x]; if (d > 14 && !(skip && skip[y * w + x])) { drops[Math.min(255, d | 0)]++; n++; }
       }
     }
     var want = n * 0.25, acc = 0, strong = 60;
     for (var k = 255; k >= 0; k--) { acc += drops[k]; if (acc >= want) { strong = k; break; } }
     var bar = Math.max(14, Math.min(55, strong * 0.42)) * (faint ? 0.4 : 1);
     for (var i = 0; i < w * h; i++) { var dk = mean[i] - g[i]; mean[i] = dk > 0 ? dk : 0; ink[i] = dk > bar ? 1 : 0; }
+    if (skip) keepFaintParts(ink, mean, w, h, bar);
     ink.depth = mean; // how much darker than the paper each point is
     return ink;
   }
+  // The pale stretches of a pen stroke count as ink where they join on to a part that is plainly ink
+  function keepFaintParts(ink, depth, w, h, bar) {
+    var low = Math.max(9, bar * PALE), stack = [], i;
+    for (i = 0; i < w * h; i++) if (ink[i]) stack.push(i);
+    while (stack.length) {
+      var p = stack.pop(), x = p % w, y = (p / w) | 0;
+      for (var Y = Math.max(0, y - 1); Y <= Math.min(h - 1, y + 1); Y++) for (var X = Math.max(0, x - 1); X <= Math.min(w - 1, x + 1); X++) {
+        var q = Y * w + X; if (!ink[q] && depth[q] > low) { ink[q] = 1; stack.push(q); }
+      }
+    }
+  }
+  var PALE = 0.35;
   // Slope of the writing or ruling, as a fraction (dy/dx): the slope that makes the row profile sharpest
   function slope(ink, w, h) {
     var pts = [], step = Math.max(1, Math.floor(Math.sqrt(w * h / 900000)));
@@ -88,17 +103,27 @@
   /* ---------- ruled lines ---------- */
   // A rule is ink that runs on far longer than any stroke of a figure does
   function findLines(ink, w, h, vertical) {
-    var n = vertical ? w : h, len = vertical ? h : w, cov = new Float32Array(n), R = 2, i, j, k;
+    var n = vertical ? w : h, len = vertical ? h : w, R = 2, i, j, k;
     var least = Math.max(70, len * 0.07);
-    for (i = 0; i < n; i++) {
-      var run = 0, miss = 0, sum = 0;
-      for (j = 0; j < len; j++) {
-        var hit = false;
-        for (k = Math.max(0, i - R); k <= Math.min(n - 1, i + R) && !hit; k++) hit = !!(vertical ? ink[j * w + k] : ink[k * w + j]);
-        if (hit) { run += 1 + miss; miss = 0; } else if (++miss > 3) { if (run >= least) sum += run; run = 0; miss = 0; }
+    // a page rarely lies dead square, so try the lines a little out of true as well and keep the best fit
+    var cov = null, tilt = 0, best = -1;
+    [0, -0.005, 0.005, -0.01, 0.01, -0.015, 0.015].forEach(function (t) {
+      var c = coverage(t), s = 0; for (var i = 0; i < n; i++) if (c[i] > 0.2) s += c[i] * c[i];
+      if (s > best * 1.03) { best = s; cov = c; tilt = t; }
+    });
+    function coverage(t) {
+      var cov = new Float32Array(n);
+      for (i = 0; i < n; i++) {
+        var run = 0, miss = 0, sum = 0;
+        for (j = 0; j < len; j++) {
+          var hit = false, m = i + Math.round(t * (j - len / 2));
+          for (k = Math.max(0, m - R); k <= Math.min(n - 1, m + R) && !hit; k++) hit = !!(vertical ? ink[j * w + k] : ink[k * w + j]);
+          if (hit) { run += 1 + miss; miss = 0; } else if (++miss > 3) { if (run >= least) sum += run; run = 0; miss = 0; }
+        }
+        if (run >= least) sum += run;
+        cov[i] = sum / len;
       }
-      if (run >= least) sum += run;
-      cov[i] = sum / len;
+      return cov;
     }
     var out = [];
     for (i = 0; i < n; i++) {
@@ -106,14 +131,19 @@
       // the strongest place in this stretch, taking the middle of a level top
       var a = i, top = cov[i]; while (i + 1 < n && cov[i + 1] >= 0.3) { i++; top = Math.max(top, cov[i]); }
       var s = 0, c = 0; for (k = a; k <= i; k++) if (cov[k] > top - 0.02) { s += k; c++; }
-      out.push(s / c);
+      out.push({ at: s / c, cov: top });
     }
+    // boxes crossed through side by side can look like a short rule: go by how far the others run
+    var usual = median(out.map(function (l) { return l.cov; }));
+    out = out.filter(function (l) { return vertical || out.length < 4 || l.cov > usual * 0.6; }).map(function (l) { return l.at; });
+    out.tilt = tilt;
     return out;
   }
   // Takes the ruled lines out, leaving any stroke that crosses them or is written along them
   function removeLines(ink, w, h, xs, ys) {
-    var out = ink.slice(), depth = ink.depth, REACH = 5, WIN = 70;
-    function sweep(at, len, n, idx) {
+    var out = ink.slice(), depth = ink.depth, REACH = 5, WIN = 70, tracks = { v: [], h: [] };
+    function sweep(at, tilt, len, n, idx, list) {
+      function base(j) { return at + (tilt || 0) * (j - len / 2); }
       // where the line is at each step, going only by thin marks close to where it should be
       var mids = [], widths = [], darks = [], j, k;
       function runAt(p, j) {
@@ -124,27 +154,62 @@
         }
         return null;
       }
+      // paper is seldom flat, so the search moves with the line as it bends
+      var here = 0, last = [];
       for (j = 0; j < len; j++) {
         var got = null;
         for (var d = 0; d <= REACH && got === null; d++) for (var s = -1; s <= 1; s += 2) {
-          var q = Math.round(at) + d * s, r = q >= 0 && q < n && ink[idx(q, j)] ? runAt(q, j) : null;
+          var q = Math.round(base(j) + here) + d * s, r = q >= 0 && q < n && ink[idx(q, j)] ? runAt(q, j) : null;
           if (r && r[1] - r[0] < 7) { got = (r[0] + r[1]) / 2; widths.push(r[1] - r[0] + 1); darks.push(depth[idx(Math.round(got), j)]); break; }
         }
         mids.push(got);
+        if (got !== null) { last.push(got - base(j)); if (last.length > 40) last.shift(); if (last.length > 20 && j % 8 === 0) here = Math.max(-DRIFT, Math.min(DRIFT, median(last))); }
       }
       if (!widths.length) return;
-      var lim = median(widths) + 2, dark = median(darks) * 1.4 + 14, place = at;
+      var lim = median(widths) + 2, dark = darks.sort(function (a, b) { return a - b; })[Math.floor(darks.length * 0.85)] * 1.25 + 14, place = base(0), path = new Float32Array(len);
+      list.push({ path: path, w: median(widths) });
       for (j = 0; j < len; j++) {
         // the middle of its neighbours, so a figure written across the line cannot drag it off course
         if (j % 10 === 0) { var near = []; for (k = Math.max(0, j - WIN); k < Math.min(len, j + WIN); k += 2) if (mids[k] !== null) near.push(mids[k]); if (near.length > 12) place = median(near); }
+        path[j] = place;
         var run = runAt(Math.round(place), j);
         if (!run || run[1] - run[0] + 1 > lim) continue;
         for (k = run[0]; k <= run[1]; k++) if (depth[idx(k, j)] < dark) out[idx(k, j)] = 0;
       }
     }
-    xs.forEach(function (x) { sweep(x, h, w, function (p, j) { return j * w + p; }); });
-    ys.forEach(function (y) { sweep(y, w, h, function (p, j) { return p * w + j; }); });
+    xs.forEach(function (x) { sweep(x, xs.tilt, h, w, function (p, j) { return j * w + p; }, tracks.v); });
+    ys.forEach(function (y) { sweep(y, ys.tilt, w, h, function (p, j) { return p * w + j; }, tracks.h); });
+    out.tracks = tracks;
     return out;
+  }
+  var DRIFT = 14;
+  // A scrap of ruled line: it lies along the line and is no thicker, so it is never a 1
+  function isScrap(c, w, tracks) {
+    function along(t, up) {
+      var out = 0, most = t.w / 2 + 2.2;
+      if ((up ? c.w : c.h) > t.w + 5) return false;
+      for (var i = 0; i < c.px.length; i++) { var x = c.px[i] % w, y = (c.px[i] / w) | 0; if (Math.abs(up ? x - t.path[y] : y - t.path[x]) > most) out++; }
+      return out <= c.px.length * 0.08;
+    }
+    return tracks.v.some(function (t) { return along(t, true); }) || tracks.h.some(function (t) { return along(t, false); });
+  }
+  // Rules too faint or broken to be found whole still give themselves away: thin upright pieces that stand
+  // one above another down the page, where the 1s of a column of figures never line up so exactly
+  function stackedScraps(comps, fh, rows) {
+    var thin = comps.filter(function (c) { return c.h > fh * 0.5 && c.w <= Math.max(4, fh * 0.16); }), bad = [];
+    thin.sort(function (a, b) { return a.y0 - b.y0; });
+    var used = [];
+    thin.forEach(function (c) {
+      if (used.indexOf(c) > -1) return;
+      var chain = [c], end = c, tall = c.h;
+      thin.forEach(function (o) {
+        if (o.y0 <= end.y1 || o.y0 - end.y1 > fh * 3 || Math.abs(o.x0 + o.x1 - end.x0 - end.x1) > 4) return;
+        chain.push(o); end = o; tall += o.h;
+      });
+      used = used.concat(chain);
+      if (chain.length >= 4 && tall > fh * Math.max(3, rows * 0.3)) bad = bad.concat(chain);
+    });
+    return bad;
   }
 
   /* ---------- joined-up patches of ink ---------- */
@@ -311,19 +376,28 @@
     else sec.split = sec.xs.slice(1).map(function (x, c) { return sec.split[c] || Math.round(sec.xs[c] + (x - sec.xs[c]) * 0.7); });
   }
 
+  function nearLines(w, h, tracks) {
+    var m = new Uint8Array(w * h), j, d;
+    tracks.v.forEach(function (t) { for (j = 0; j < h; j++) for (d = -4; d <= 4; d++) { var x = Math.round(t.path[j]) + d; if (x >= 0 && x < w) m[j * w + x] = 1; } });
+    tracks.h.forEach(function (t) { for (j = 0; j < w; j++) for (d = -4; d <= 4; d++) { var y = Math.round(t.path[j]) + d; if (y >= 0 && y < h) m[y * w + j] = 1; } });
+    return m;
+  }
+
   // Everything needed from the picture of a section
   function openSection(gray, w, h) {
-    var ink = findInk(gray, w, h);
     var pale = findInk(gray, w, h, true); // rules are often printed fainter than the writing
     var vl = findLines(pale, w, h, true), hl = findLines(pale, w, h, false);
+    var ink = findInk(gray, w, h, false, nearLines(w, h, removeLines(pale, w, h, vl, hl).tracks));
     var clean = removeLines(ink, w, h, vl, hl), comps = components(clean, w, h);
     // scraps of rule the sweep missed: long, and too thin to be a figure
-    comps = comps.filter(function (c) { return !(c.h <= 4 && c.w > 40) && !(c.w <= 4 && c.h > 90) && c.h > 1; });
+    comps = comps.filter(function (c) { return !(c.w <= 4 && c.h > 90) && c.h > 1 && !isScrap(c, w, clean.tracks); });
     // and the specks left where two rules cross
     var by = function (a, v) { return a.some(function (l) { return Math.abs(l - v) < 7; }); };
     comps = comps.filter(function (c) { return !(c.w < 9 && c.h < 9 && by(vl, (c.x0 + c.x1) / 2) && by(hl, (c.y0 + c.y1) / 2)); });
     var sec = { w: w, h: h, gray: gray, ink: clean, vl: vl, hl: hl, comps: comps };
-    sec.fh = figureHeight(comps, h); sec.lean = lean(comps, sec.fh, w);
+    sec.fh = figureHeight(comps, h);
+    var bad = stackedScraps(comps, sec.fh, hl.length); if (bad.length) sec.comps = comps = comps.filter(function (c) { return bad.indexOf(c) < 0; });
+    sec.lean = lean(comps, sec.fh, w);
     var g = layout(sec); sec.xs = g.xs; sec.ys = g.ys; sec.rules = g.xs.slice(); sec.split = noSplit(sec.xs);
     var p = sec.ruled && pairUp(sec.rules, sec.fh);
     if (p && p.pairs > 1) { sec.xs = p.xs; sec.split = p.split; }
@@ -356,6 +430,18 @@
       });
       Object.keys(parts).forEach(function (k) { if (parts[k].length > 8) put(boxOf(parts[k], w)); });
     });
+    // The end of one amount can run right over into the next box. A figure hard against the left edge, close to the
+    // writing before it and well clear of anything after it, goes back to the amount it came from.
+    for (i = 0; i < cells.length; i++) {
+      var c = i % C, fh = sec.fh; if (!c || !sec.split || !sec.split[c - 1]) continue;
+      var here = cells[i], edge = here.filter(function (b) { return b.x0 < xs[c] + fh * 0.35 && b.x1 < xs[c] + fh * 1.1; });
+      if (!edge.length || !cells[i - 1].length) continue;
+      var end = Math.max.apply(null, edge.map(function (b) { return b.x1; })), start = Math.min.apply(null, edge.map(function (b) { return b.x0; }));
+      var rest = here.filter(function (b) { return edge.indexOf(b) < 0; });
+      if (rest.some(function (b) { return b.x0 < end + fh * 0.8 && b.w + b.h > fh * 0.4 && b.w < fh * 1.5; })) continue;
+      if (!cells[i - 1].some(function (b) { return b.h > fh * 0.5 && b.x1 > start - fh * 0.6; })) continue;
+      cells[i - 1] = cells[i - 1].concat(edge); cells[i] = rest;
+    }
     return cells;
   }
 
@@ -453,6 +539,54 @@
   }
 
   /* ---------- one cell ---------- */
+  // A line, or an X, drawn through the box in place of an amount. All of the ink has to lie on it, from end to end.
+  function crossedOut(boxes, w, fh) {
+    var px = []; boxes.forEach(function (b) { if (b.px.length > fh * fh * 0.02) px = px.concat(b.px); });
+    if (px.length < fh) return false;
+    var b = boxOf(px, w), n = px.length, i;
+    if (b.w < fh * 0.9 || Math.sqrt(b.w * b.w + b.h * b.h) < fh * 1.4) return false;
+    function covers(ts, len) { // no long breaks along a stroke
+      var N = Math.max(4, Math.round(len / (fh * 0.2))), on = new Uint8Array(N), c = 0;
+      ts.forEach(function (t) { on[Math.max(0, Math.min(N - 1, Math.floor(t * N)))] = 1; });
+      for (var i = 0; i < N; i++) c += on[i];
+      return c >= N * 0.75;
+    }
+    // one stroke, allowing for the bend of a quick hand: the best curve y = a + bx + cx^2
+    var S = [0, 0, 0, 0, 0], T = [0, 0, 0], us = [];
+    for (i = 0; i < n; i++) { var u = (px[i] % w - b.x0) / b.w * 2 - 1, y = ((px[i] / w) | 0) - b.y0, q = 1; us.push([u, y]); for (var k = 0; k < 5; k++) { S[k] += q; if (k < 3) T[k] += q * y; q *= u; } }
+    var f = solve3([[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]]);
+    if (f) {
+      var flat = 1 / Math.sqrt(1 + Math.pow(b.h / b.w, 2)), off = 0;
+      us.forEach(function (p) { if (Math.abs(p[1] - f[0] - f[1] * p[0] - f[2] * p[0] * p[0]) * flat > fh * 0.13) off++; });
+      if (off < n * 0.05 && Math.abs(f[2]) < fh * 0.5 && covers(us.map(function (p) { return (p[0] + 1) / 2; }), b.w)) return true;
+    }
+    // an X: two strokes between opposite corners
+    if (b.w < fh * 1.1 || b.h < fh * 0.4) return false;
+    var ends = [null, null, null, null], val = [9, 9, 9, 9];
+    var pts = px.map(function (p) { return { x: p % w, y: (p / w) | 0 }; });
+    pts.forEach(function (p) {
+      var u = (p.x - b.x0) / b.w, v = (p.y - b.y0) / b.h;
+      [u + v, -u - v, u - v, v - u].forEach(function (s, k) { if (s < val[k]) { val[k] = s; ends[k] = p; } });
+    });
+    var on = [[], []], miss = 0, lens = [0, 1].map(function (k) { return Math.sqrt(Math.pow(ends[2 * k + 1].x - ends[2 * k].x, 2) + Math.pow(ends[2 * k + 1].y - ends[2 * k].y, 2)) || 1; });
+    if (Math.min(lens[0], lens[1]) < fh) return false;
+    pts.forEach(function (p) {
+      var hit = false;
+      for (var k = 0; k < 2; k++) {
+        var a = ends[2 * k], c = ends[2 * k + 1], dx = (c.x - a.x) / lens[k], dy = (c.y - a.y) / lens[k];
+        if (Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) < fh * 0.17) { hit = true; on[k].push(((p.x - a.x) * dx + (p.y - a.y) * dy) / lens[k]); }
+      }
+      if (!hit) miss++;
+    });
+    return miss < n * 0.1 && covers(on[0], lens[0]) && covers(on[1], lens[1]);
+  }
+  function solve3(m) {
+    for (var i = 0; i < 3; i++) {
+      if (Math.abs(m[i][i]) < 1e-9) return null;
+      for (var j = 0; j < 3; j++) if (j !== i) { var k = m[j][i] / m[i][i]; for (var c = i; c < 4; c++) m[j][c] -= k * m[i][c]; }
+    }
+    return [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]];
+  }
   // How far the writing leans, as sideways per down: the lean that stands its strokes most upright
   function lean(comps, fh, w) {
     var best = 0, bs = -1, use = comps.filter(function (c) { return c.h > fh * 0.6 && c.h < fh * 1.8 && c.w < fh * 4; }).slice(0, 160);
@@ -552,7 +686,9 @@
     var L = lattice(boxes, sec), n = L.pieces.length, beams = [[{ s: 0, m: [] }]], K = split ? 24 : 12, i, j;
     // nothing at all in the pence box: the amount is whole pounds
     var noPence = split && !L.pieces.some(function (p) { return p.h > L.dh * 0.4 && (p.x0 + p.x1) / 2 > split; });
-    if (!n) return { L: L, blank: true, reads: [{ text: "", marks: [], p: 1 }] };
+    if (crossedOut(boxes, sec.w, sec.fh)) return { L: L, crossed: true, agree: 1, reads: [{ text: "0.00", marks: [], p: 1 }] };
+    // specks and scraps, with nothing among them big enough to be a figure or a dash, are not writing
+    if (!L.pieces.some(function (p) { return p.h > sec.fh * 0.42 || p.w > sec.fh * 0.3; })) return { L: L, blank: true, reads: [{ text: "", marks: [], p: 1 }] };
     for (i = 1; i <= n; i++) beams.push([]);
     function push(to, from, mark, s) { beams[to].push({ s: from.s + s, m: from.m.concat([mark]) }); }
     for (i = 0; i < n; i++) {
@@ -591,6 +727,7 @@
     var odd = false, str = ""; marks.forEach(function (m) { if (m.t === "?") odd = true; if (/^\d$/.test(m.t)) str += m.t; });
     if (!str) return { text: "", odd: odd };
     if (noPence) return { text: str + ".00", odd: odd };
+    if (str.length < 2) return { text: "", odd: true }; // there are always two pence figures, so one alone is not an amount
     return { text: (str.slice(0, -2) || "0") + "." + ("0" + str).slice(-2), odd: odd };
   }
 
