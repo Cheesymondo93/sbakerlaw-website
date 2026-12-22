@@ -17,7 +17,7 @@ Small, practical tools for residential conveyancing files in England and Wales, 
 | `enquiries.html` | Builds pre-contract enquiries from suggested wording, with an optional title register check. |
 | `title-extractor.html` | Pulls the title number, official copy date and time, proprietors, address, lease date, local authority and charges out of an official copy, each ready to copy into a contract. |
 | `budget-calculator.html` | Works out the cost of a sale, purchase or both, including SDLT and the HMLR fee. |
-| `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. Presets take the TA6, TA7 and TA10 completed online with the scanned signed pages, work out which is which, swap in the signed pages and save each form separately (`ta-signed.js`). |
+| `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. Presets take the TA6, TA7 and TA10 completed online with the scanned signed pages, work out which is which, put each form in its own column, swap the unsigned back page for the signed one and export each form flattened (`ta-signed.js`). |
 
 Under the Resources menu:
 
