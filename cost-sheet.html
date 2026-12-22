@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fees.css">
   <link rel="stylesheet" href="steps.css">
-  <link rel="stylesheet" href="costsheet.css?v=20261222a">
+  <link rel="stylesheet" href="costsheet.css?v=20261222b">
 </head>
 <body class="page-bg tool-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -107,7 +107,7 @@
       <!-- 3. rows and columns -->
       <div class="cs-panel" id="cs-p-grid" hidden>
         <div class="cs-tools">
-          <p class="cs-lead">Drag any line that is out of place. Say what each column is, and click a row's label to change it between a row to check, a row to skip and the sheet's own totals.</p>
+          <p class="cs-lead">Drag any line that is out of place. A dashed blue line divides a column's pounds from its pence. Say what each column is, and click a row's label to change it between a row to check, a row to skip and the sheet's own totals.</p>
           <label class="cs-ncol">Columns <select id="cs-ncol"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
           <button type="button" class="f-btn" id="cs-add-col">Add a column line</button>
           <button type="button" class="f-btn" id="cs-add-row">Add a row line</button>
@@ -123,7 +123,7 @@
           <label class="f-field"><span class="f-label">Go through it</span>
             <select id="cs-order"><option value="row">Row by row</option><option value="col">Column by column</option></select></label>
           <label class="f-field"><span class="f-label">Pence</span>
-            <select id="cs-pence"><option value="auto">Where a point, dash or gap shows them</option><option value="last2">Always the last two figures</option><option value="none">There are none, whole pounds only</option></select></label>
+            <select id="cs-pence"><option value="box">In a box of their own beside the pounds</option><option value="last2">The last two figures</option><option value="auto">Where a point, dash or gap shows them</option><option value="none">There are none, whole pounds only</option></select></label>
         </div>
       </div>
 
@@ -137,7 +137,10 @@
           <form class="cs-ask" id="cs-ask" autocomplete="off">
             <p class="cs-where" id="cs-where"></p>
             <label class="f-label" for="cs-in" id="cs-in-l">Is this right?</label>
-            <input id="cs-in" class="cs-in" type="text" inputmode="decimal" spellcheck="false" aria-describedby="cs-how">
+            <div class="cs-pair" id="cs-pair">
+              <input id="cs-in" class="cs-in" type="text" inputmode="decimal" spellcheck="false" aria-describedby="cs-how">
+              <input id="cs-in-p" class="cs-in cs-in--p" type="text" inputmode="numeric" maxlength="2" spellcheck="false" aria-label="Pence" aria-describedby="cs-how">
+            </div>
             <p class="cs-how" id="cs-how"></p>
             <div class="cs-alts" id="cs-alts" role="group" aria-label="Other ways of reading it"></div>
             <div class="cs-go">
@@ -187,7 +190,7 @@
       <div class="fee__cols">
         <div>
           <h3 class="page-h3">Reading the figures</h3>
-          <p>The section is straightened, its ruled lines are taken out and the ink in each cell is cut into figures, trying several cuts where figures touch. A small neural network, trained for this page on handwritten figures published by the US standards body NIST, scores each one. It reads figures only, and is loaded only on this page.</p>
+          <p>The section is straightened, its ruled lines are taken out and the ink in each cell is cut into figures, trying several cuts where figures touch. Where the pence have a box of their own, the last two figures are taken as the pence even if they stray over the line. A small neural network, trained for this page on handwritten figures published by the US standards body NIST, scores each one. It reads figures only, and is loaded only on this page.</p>
         </div>
         <div>
           <h3 class="page-h3">Checking the sums</h3>
@@ -217,7 +220,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js" defer></script>
-  <script src="cost-read.js?v=20261222a" defer></script>
-  <script src="costsheet.js?v=20261222a" defer></script>
+  <script src="cost-read.js?v=20261222b" defer></script>
+  <script src="costsheet.js?v=20261222b" defer></script>
 </body>
 </html>

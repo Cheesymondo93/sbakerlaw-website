@@ -33,7 +33,7 @@
   }
   function reader() {
     if (!ready) {
-      ready = script("cost-model.js?v=20261222a", function () { return !!window.SBL_COST_MODEL; }).then(function () {
+      ready = script("cost-model.js?v=20261222b", function () { return !!window.SBL_COST_MODEL; }).then(function () {
         S.loadModel(window.SBL_COST_MODEL); learn = S.learner();
       });
       ready.catch(function () { ready = null; });
@@ -213,7 +213,7 @@
       pic = canvasOf(w, h); var x = pic.getContext("2d"), im = x.createImageData(w, h);
       for (var i = 0; i < w * h; i++) { im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = g[i]; im.data[4 * i + 3] = 255; }
       x.putImageData(im, 0, 0);
-      data = []; lineSel = null; guessLayout(); drawTable(); allow("read", false); go("grid");
+      data = []; lineSel = null; $("cs-pence").value = sec.split.some(Boolean) ? "box" : "last2"; guessLayout(); drawTable(); allow("read", false); go("grid");
     }, 30);
   });
 
@@ -241,6 +241,9 @@
     var last = kinds.lastIndexOf("entry");
     if (roles[0] === "num" && last > 1 && !cells[last * C].some(function (p) { return p.h > sec.fh * 0.5; })) kinds[last] = "total";
   }
+  // The rule between the pounds and pence of a column, where they have a box each
+  function splitOf(c) { return $("cs-pence").value === "box" && !/^(num|skip)$/.test(roles[c]) ? sec.split[c] : null; }
+  function lines(ax) { return ax === "x" ? sec.xs : ax === "s" ? sec.split : sec.ys; }
   var gv = $("cs-grid"), gk = 1;
   function drawGrid() {
     if (!sec || panel !== "grid") return;
@@ -249,12 +252,13 @@
     kinds.forEach(function (k, r) { if (k === "entry") return; x.fillStyle = k === "total" ? "rgba(201,164,92,.2)" : "rgba(60,55,45,.45)"; x.fillRect(0, sec.ys[r] * gk, f.W, (sec.ys[r + 1] - sec.ys[r]) * gk); });
     roles.forEach(function (k, c) { if (k !== "skip") return; x.fillStyle = "rgba(60,55,45,.45)"; x.fillRect(sec.xs[c] * gk, 0, (sec.xs[c + 1] - sec.xs[c]) * gk, f.H); });
     function line(ax, i) {
-      var v = (ax === "x" ? sec.xs : sec.ys)[i] * gk, on = lineSel && lineSel.ax === ax && lineSel.i === i;
-      v = Math.max(1, Math.min((ax === "x" ? f.W : f.H) - 1, v));
-      x.strokeStyle = on ? "#c2410c" : ax === "x" ? "rgba(150,98,10,.95)" : "rgba(150,98,10,.6)"; x.lineWidth = on ? 3 : ax === "x" ? 2 : 1.5;
-      x.beginPath(); if (ax === "x") { x.moveTo(v, 0); x.lineTo(v, f.H); } else { x.moveTo(0, v); x.lineTo(f.W, v); } x.stroke();
+      var v = lines(ax)[i] * gk, up = ax !== "y", on = lineSel && lineSel.ax === ax && lineSel.i === i;
+      v = Math.max(1, Math.min((up ? f.W : f.H) - 1, v));
+      x.strokeStyle = on ? "#c2410c" : ax === "x" ? "rgba(150,98,10,.95)" : ax === "s" ? "#1d6fa5" : "rgba(150,98,10,.6)"; x.lineWidth = on ? 3 : up ? 2 : 1.5; x.setLineDash(ax === "s" ? [7, 5] : []);
+      x.beginPath(); if (up) { x.moveTo(v, 0); x.lineTo(v, f.H); } else { x.moveTo(0, v); x.lineTo(f.W, v); } x.stroke();
     }
     sec.ys.forEach(function (_, i) { line("y", i); }); sec.xs.forEach(function (_, i) { line("x", i); });
+    roles.forEach(function (_, c) { if (splitOf(c)) line("s", c); }); x.setLineDash([]);
     var tags = $("cs-rowtags"), num = 0, focus = tags.contains(document.activeElement) ? +document.activeElement.dataset.r : -1; tags.textContent = ""; tags.style.height = f.H + "px";
     kinds.forEach(function (k, r) {
       var b = document.createElement("button"); b.type = "button"; b.dataset.kind = k; b.dataset.r = r; if (k === "entry") num++;
@@ -285,35 +289,46 @@
   function nearLine(e) {
     var p = where(gv, e), r = gv.getBoundingClientRect(), best = 10, hit = null;
     sec.xs.forEach(function (v, i) { var d = Math.abs(v / sec.w - p.x) * r.width; if (d < best) { best = d; hit = { ax: "x", i: i }; } });
+    roles.forEach(function (_, i) { var v = splitOf(i), d = v ? Math.abs(v / sec.w - p.x) * r.width : 99; if (d < best) { best = d; hit = { ax: "s", i: i }; } });
     sec.ys.forEach(function (v, i) { var d = Math.abs(v / sec.h - p.y) * r.height; if (d < best - 2) { best = d; hit = { ax: "y", i: i }; } });
     return hit;
   }
   var dragL = false;
   gv.addEventListener("pointerdown", function (e) { lineSel = nearLine(e); dragL = !!lineSel; gv.setPointerCapture(e.pointerId); drawGrid(); });
   gv.addEventListener("pointermove", function (e) {
-    if (!dragL) { var h = nearLine(e); gv.style.cursor = h ? (h.ax === "x" ? "col-resize" : "row-resize") : "default"; return; }
-    var p = where(gv, e); shiftLine(lineSel.ax === "x" ? p.x * sec.w : p.y * sec.h); drawGrid();
+    if (!dragL) { var h = nearLine(e); gv.style.cursor = h ? (h.ax !== "y" ? "col-resize" : "row-resize") : "default"; return; }
+    var p = where(gv, e); shiftLine(lineSel.ax !== "y" ? p.x * sec.w : p.y * sec.h); drawGrid();
   });
   ["pointerup", "pointercancel"].forEach(function (t) { gv.addEventListener(t, function () { dragL = false; }); });
   function shiftLine(v) {
-    var a = lineSel.ax === "x" ? sec.xs : sec.ys, i = lineSel.i, lo = i ? a[i - 1] + 10 : 0, hi = i < a.length - 1 ? a[i + 1] - 10 : (lineSel.ax === "x" ? sec.w : sec.h);
+    var ax = lineSel.ax, i = lineSel.i, a = lines(ax), lo, hi;
+    if (ax === "s") { lo = sec.xs[i] + 10; hi = sec.xs[i + 1] - 10; }
+    else {
+      lo = i ? a[i - 1] + 10 : 0; hi = i < a.length - 1 ? a[i + 1] - 10 : (ax === "x" ? sec.w : sec.h);
+      if (ax === "x") { if (i && sec.split[i - 1]) lo = sec.split[i - 1] + 10; if (sec.split[i]) hi = sec.split[i] - 10; } // stay clear of the pence lines
+    }
     a[i] = Math.round(Math.max(lo, Math.min(hi, v)));
   }
   gv.addEventListener("keydown", function (e) {
     if (!lineSel) return;
     var d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-    if (d) { e.preventDefault(); shiftLine((lineSel.ax === "x" ? sec.xs : sec.ys)[lineSel.i] + d * (e.shiftKey ? 20 : 4)); drawGrid(); }
+    if (d) { e.preventDefault(); shiftLine(lines(lineSel.ax)[lineSel.i] + d * (e.shiftKey ? 20 : 4)); drawGrid(); }
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeLine(); }
   });
   // A new line goes through the middle of the widest gap between lines, ready to drag
   function addLine(ax) {
     var a = ax === "x" ? sec.xs : sec.ys, k = 0; for (var i = 0; i + 1 < a.length; i++) if (a[i + 1] - a[i] > a[k + 1] - a[k]) k = i;
     a.splice(k + 1, 0, Math.round((a[k] + a[k + 1]) / 2));
-    if (ax === "x") roles = guessRoles(a.length - 1); else kinds.splice(k, 0, kinds[k]);
+    if (ax === "x") { sec.split.splice(k, 1, null, null); if ($("cs-pence").value === "box") S.splitPence(sec); roles = guessRoles(a.length - 1); } else kinds.splice(k, 0, kinds[k]);
     lineSel = { ax: ax, i: k + 1 }; drawGrid(); gv.focus({ preventScroll: true });
   }
   function removeLine() {
-    var a = lineSel.ax === "x" ? sec.xs : sec.ys; if (a.length < 3) { msg("There has to be at least one " + (lineSel.ax === "x" ? "column" : "row") + "."); return; }
+    if (lineSel.ax === "s") { sec.split[lineSel.i] = null; lineSel = null; drawGrid(); return; }
+    var a = lines(lineSel.ax); if (a.length < 3) { msg("There has to be at least one " + (lineSel.ax === "x" ? "column" : "row") + "."); return; }
+    if (lineSel.ax === "x") {
+      var L = sec.split[lineSel.i - 1], R = sec.split[lineSel.i];
+      if (L === undefined) sec.split.shift(); else if (R === undefined) sec.split.pop(); else sec.split.splice(lineSel.i - 1, 2, R || L);
+    }
     a.splice(lineSel.i, 1); if (lineSel.ax === "x") roles = guessRoles(a.length - 1); else kinds.splice(Math.min(lineSel.i, kinds.length - 1), 1);
     lineSel = null; drawGrid();
   }
@@ -322,6 +337,11 @@
   $("cs-del-line").addEventListener("click", removeLine);
   $("cs-ncol").addEventListener("change", function () { S.setColumns(sec, +this.value); lineSel = null; guessLayout(); drawGrid(); });
   $("cs-start").addEventListener("click", start);
+  $("cs-pence").addEventListener("change", function () {
+    lineSel = null;
+    if (this.value === "box") { var n = roles.length; S.splitPence(sec); if (sec.xs.length - 1 !== n) guessLayout(); }
+    drawGrid();
+  });
   $("cs-order").addEventListener("change", function () { if (queue.length) makeQueue(); });
 
   /* ---------- 4. reading ---------- */
@@ -351,9 +371,10 @@
   function rowName(r) { if (kinds[r] === "total") return "Sheet's totals"; var n = 0; for (var i = 0; i <= r; i++) if (kinds[i] === "entry") n++; return "Row " + n; }
   function colName(c) { var o = roles[c]; return o === "num" ? "Number" : o === "add" ? "Column " + (c + 1) : o; }
   // The page's reading of an amount, in the form this sheet uses for pence
-  function shape(t, role) {
+  function shape(t, role, split) {
     if (role === "num") return t.replace(/\D/g, "");
     var d = t.replace(/[^\d]/g, ""), p = $("cs-pence").value, neg = /^-/.test(t) ? "-" : "";
+    if (p === "box") { if (split) return t; p = "last2"; }
     if (p === "auto" && d.length > 2 && !/\./.test(t) && alwaysPence()) p = "last2";
     if (!d || p === "auto") return t;
     return p === "none" ? neg + d : neg + (("00" + d).slice(0, -2).replace(/^0+(?=\d)/, "") || "0") + "." + ("0" + d).slice(-2);
@@ -365,26 +386,26 @@
     return n > 3 && w >= n * 0.85;
   }
   function readAt(q) {
-    var r = S.readCell(cells[q.r * roles.length + q.c], sec, learn.head), seen = {};
-    r.list = r.reads.map(function (x) { return { v: shape(x.text, roles[q.c]), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
+    var split = splitOf(q.c), r = S.readCell(cells[q.r * roles.length + q.c], sec, learn.head, split), seen = {};
+    r.list = r.reads.map(function (x) { return { v: shape(x.text, roles[q.c], split), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
     return r;
   }
   function showCell(focus) {
     var q = queue[at], inp = $("cs-in"); if (!q) return;
     var c = cell(q); res = readAt(q);
     var top = res.list[0], figs = top.marks.filter(function (m) { return /\d/.test(m.t); });
-    var weak = figs.filter(function (m) { return m.p < 0.7; }), sure = !top.odd && res.agree > 0.85 && !weak.length;
+    var weak = figs.filter(function (m) { return m.p < 0.7; }), sure = !top.odd && res.agree > 0.7 && !weak.length;
     $("cs-where").textContent = rowName(q.r) + ", " + (roles[q.c] === "num" ? "number" : "column " + colName(q.c).replace(/^Column /, ""));
-    inp.value = c.state ? c.v : top.v; inp.classList.remove("is-bad");
+    putAmount(c.state ? c.v : top.v, twoBoxes(q)); bad(false);
     $("cs-in-l").textContent = c.state ? "You entered" : "Is this right?";
     $("cs-how").textContent = c.state ? "" : res.blank ? "Nothing seems to be written here. Press Enter to leave it empty."
-      : res.dash ? "A dash, taken as nil." : !top.v ? "This could not be read. Type what it says."
+      : res.dash ? "A dash, taken as nil." : res.noPence && top.v ? "Nothing seems to be in the pence box, so taken as 00." : !top.v ? "This could not be read. Type what it says."
       : top.odd ? "Part of the writing could not be read, marked “?” on the scan." : sure ? "Fairly sure of this one."
       : weak.length ? "Not sure of the " + weak.map(function (m) { return m.t; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" or the ") + "." : "Not sure where one figure ends and the next begins.";
     var alts = $("cs-alts"); alts.textContent = "";
-    res.list.slice(c.state ? 0 : 1).filter(function (x) { return x.v && x.v !== inp.value; }).slice(0, 4).forEach(function (x) {
+    res.list.slice(c.state ? 0 : 1).filter(function (x) { return x.v && x.v !== amount(); }).slice(0, 4).forEach(function (x) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = x.v; b.title = "Another way of reading it";
-      b.addEventListener("click", function () { inp.value = x.v; inp.focus({ preventScroll: true }); }); alts.appendChild(b);
+      b.addEventListener("click", function () { putAmount(x.v, twoBoxes(q)); inp.focus({ preventScroll: true }); }); alts.appendChild(b);
     });
     $("cs-back").disabled = at === 0;
     var left = queue.filter(function (k) { return !cell(k).state; }).length;
@@ -392,6 +413,29 @@
     drawZoom(q, top); drawMap(q); rowSum(q.r); markRow();
     if (focus) { inp.focus({ preventScroll: true }); inp.select(); }
   }
+  // Pounds and pence are typed in a box each, laid out as they are on the sheet
+  function twoBoxes(q) { return roles[q.c] !== "num" && /^(box|last2)$/.test($("cs-pence").value); }
+  function putAmount(v, two) {
+    var m = /^([^.]*)\.(\d*)$/.exec(v); $("cs-pair").classList.toggle("is-two", two);
+    $("cs-in").value = two && m ? m[1] : v; $("cs-in-p").value = two && m ? m[2] : "";
+    $("cs-in").setAttribute("aria-label", two ? "Pounds" : "What it says");
+  }
+  function amount() {
+    var a = $("cs-in").value.trim(), b = $("cs-in-p").value.trim();
+    if (!$("cs-pair").classList.contains("is-two") || a.indexOf(".") > -1) return a;
+    if (/^[-–—]?$/.test(a) && !b) return "";
+    return (a || "0") + "." + (b || "00");
+  }
+  function bad(on) { $("cs-in").classList.toggle("is-bad", on); $("cs-in-p").classList.toggle("is-bad", on); }
+  $("cs-in").addEventListener("keydown", function (e) {
+    // a point, or the right arrow at the end, steps across to the pence
+    var end = this.selectionStart === this.value.length && this.selectionEnd === this.value.length;
+    if ($("cs-pair").classList.contains("is-two") && (e.key === "." || (e.key === "ArrowRight" && end))) { e.preventDefault(); $("cs-in-p").focus({ preventScroll: true }); $("cs-in-p").select(); }
+  });
+  $("cs-in-p").addEventListener("keydown", function (e) {
+    if ((e.key === "Backspace" && !this.value) || (e.key === "ArrowLeft" && this.selectionEnd === 0)) { e.preventDefault(); $("cs-in").focus({ preventScroll: true }); }
+  });
+
   function cellBox(q) { return { x: sec.xs[q.c], y: sec.ys[q.r], w: sec.xs[q.c + 1] - sec.xs[q.c], h: sec.ys[q.r + 1] - sec.ys[q.r] }; }
   // The cell close up, with the figures picked out and what each was taken for
   function closeUp(cv, q, width, height, marks) {
@@ -403,6 +447,7 @@
     x.drawImage(pic, ox, oy, sec.w * k, sec.h * k);
     x.fillStyle = "rgba(255,255,255,.62)"; x.beginPath(); x.rect(0, 0, W, H); x.rect(ox + b.x * k, oy + b.y * k, b.w * k, b.h * k); x.fill("evenodd");
     x.strokeStyle = GOLD; x.lineWidth = 2; x.strokeRect(ox + b.x * k, oy + b.y * k, b.w * k, b.h * k);
+    var sp = splitOf(q.c); if (sp) { x.strokeStyle = "#1d6fa5"; x.setLineDash([6, 5]); x.beginPath(); x.moveTo(ox + sp * k, oy + b.y * k); x.lineTo(ox + sp * k, oy + (b.y + b.h) * k); x.stroke(); x.setLineDash([]); }
     (marks || []).forEach(function (m) {
       if (!m.t) return;
       var X = ox + m.x0 * k, Y = oy + m.y0 * k, w2 = (m.x1 - m.x0 + 1) * k, h2 = (m.y1 - m.y0 + 1) * k, digit = /\d/.test(m.t), col = digit && m.p >= 0.7 ? GREEN : "#b4460f";
@@ -443,15 +488,16 @@
     learn.fit(); drawLearning();
   }
   $("cs-ask").addEventListener("submit", function (e) {
-    e.preventDefault(); var q = queue[at], v = $("cs-in").value; if (!q) return;
-    if (!valid(v, roles[q.c])) { $("cs-in").classList.add("is-bad"); $("cs-how").textContent = "Type an amount such as 1,250.00, or leave it empty for nil."; return; }
+    e.preventDefault(); var q = queue[at], v = amount(); if (!q) return;
+    if ($("cs-pair").classList.contains("is-two") && /^\d$/.test($("cs-in-p").value.trim())) { $("cs-in-p").classList.add("is-bad"); $("cs-how").textContent = "The pence need two figures, such as 05 or 50."; $("cs-in-p").focus({ preventScroll: true }); return; }
+    if (!valid(v, roles[q.c])) { bad(true); $("cs-how").textContent = "Type an amount such as 1,250.00, or leave it empty for nil."; return; }
     settle(q, v, res); drawTable();
     var n = nextOpen(at + 1);
     if (n < 0) { msg(verdict() + " The table is below."); showCell(true); return; }
     at = n; showCell(true);
     if (queue[n].r !== q.r) { rowSum(q.r); } // say how the row just finished came out
   });
-  $("cs-in").addEventListener("input", function () { this.classList.remove("is-bad"); });
+  ["cs-in", "cs-in-p"].forEach(function (id) { $(id).addEventListener("input", function () { bad(false); }); });
   $("cs-back").addEventListener("click", function () { if (at > 0) { at--; showCell(true); } });
 
   /* ---------- the sums ---------- */
