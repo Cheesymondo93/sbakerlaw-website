@@ -387,9 +387,10 @@
   }
   function readAt(q) {
     var split = splitOf(q.c), r = S.readCell(cells[q.r * roles.length + q.c], sec, learn.head, split), seen = {};
-    r.list = r.reads.map(function (x) { return { v: shape(x.text, roles[q.c], split), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
+    r.list = r.reads.map(function (x) { return { v: r.crossed ? nil(roles[q.c]) : shape(x.text, roles[q.c], split), p: x.p, marks: x.marks, odd: x.odd }; }).filter(function (x) { if (seen[x.v]) return false; return (seen[x.v] = 1); });
     return r;
   }
+  function nil(role) { return role === "num" ? "" : $("cs-pence").value === "none" ? "0" : "0.00"; }
   function showCell(focus) {
     var q = queue[at], inp = $("cs-in"); if (!q) return;
     var c = cell(q); res = readAt(q);
@@ -399,7 +400,7 @@
     putAmount(c.state ? c.v : top.v, twoBoxes(q)); bad(false);
     $("cs-in-l").textContent = c.state ? "You entered" : "Is this right?";
     $("cs-how").textContent = c.state ? "" : res.blank ? "Nothing seems to be written here. Press Enter to leave it empty."
-      : res.dash ? "A dash, taken as nil." : res.noPence && top.v ? "Nothing seems to be in the pence box, so taken as 00." : !top.v ? "This could not be read. Type what it says."
+      : res.crossed ? "Crossed through, taken as nil." : res.dash ? "A dash, taken as nil." : res.noPence && top.v ? "Nothing seems to be in the pence box, so taken as 00." : !top.v ? "This could not be read. Type what it says."
       : top.odd ? "Part of the writing could not be read, marked “?” on the scan." : sure ? "Fairly sure of this one."
       : weak.length ? "Not sure of the " + weak.map(function (m) { return m.t; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" or the ") + "." : "Not sure where one figure ends and the next begins.";
     var alts = $("cs-alts"); alts.textContent = "";
@@ -480,7 +481,7 @@
     if (c.state && c.v === v) return;
     if (c.taught) c.taught.forEach(function (s) { var i = learn.items.indexOf(s); if (i > -1) learn.items.splice(i, 1); }); // corrected: unlearn the first answer
     c.taught = []; c.v = v; c.state = same ? "ok" : "typed";
-    if (/\d/.test(v) && !r.blank) {
+    if (/\d/.test(v) && !r.blank && !r.crossed) {
       S.alignTo(r, v, learn.head).forEach(function (g) { learn.add(g.img, g.y); c.taught.push(learn.items[learn.items.length - 1]); });
       var a = v.replace(/\D/g, ""), b = guess.replace(/\D/g, "");
       if (first && a.length === b.length) for (var i = 0; i < a.length; i++) { learn.seen++; if (a[i] === b[i]) learn.right++; else learn.mix[b[i] + ">" + a[i]] = (learn.mix[b[i] + ">" + a[i]] || 0) + 1; }
