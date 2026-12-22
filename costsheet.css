@@ -60,6 +60,11 @@
 .cs-where { margin: 0 0 14px; font: 500 22px/1.2 var(--serif); color: var(--paper) !important; }
 .cs-in { width: 100%; padding: 11px 13px; border: 1px solid var(--gold); border-radius: 4px; background: rgba(241,237,228,.05); color: var(--paper); font: 500 26px/1.2 var(--mono); outline: none; }
 .cs-in:focus { box-shadow: 0 0 0 2px rgba(201,164,92,.35); }
+.cs-pair { display: flex; gap: 6px; }
+.cs-pair .cs-in { flex: 1 1 auto; min-width: 0; }
+.cs-pair .cs-in--p { display: none; flex: 0 0 74px; }
+.cs-pair.is-two .cs-in--p { display: block; }
+.cs-pair.is-two .cs-in:first-child { text-align: right; }
 .cs-in.is-bad { border-color: #e0a27a; }
 .cs-how { min-height: 40px; margin: 8px 0 10px; font-size: 13px; line-height: 1.5; }
 .cs-alts { display: flex; flex-wrap: wrap; gap: 6px; min-height: 33px; }
