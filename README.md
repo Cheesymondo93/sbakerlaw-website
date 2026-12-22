@@ -16,6 +16,7 @@ Small, practical tools for residential conveyancing files in England and Wales, 
 | `form-prefill.html` | Fills the opening section of the TA forms (or any fillable PDF) from one set of matter details. |
 | `enquiries.html` | Builds pre-contract enquiries from suggested wording, with an optional title register check. |
 | `title-extractor.html` | Pulls the title number, official copy date and time, proprietors, address, lease date, local authority and charges out of an official copy, each ready to copy into a contract. |
+| `contract-pack.html` | Reads a title register and fills in the user's own Word templates, such as a contract, completion replies and a bank details letter, three at a time. Bracketed instructions in the template (`[TITLE NUMBER]`, `[IF REGISTERED CHARGE, "Yes"]`) say what goes where; the .docx is rewritten in the browser with its formatting kept, and gaps are highlighted (`pack-engine.js`). |
 | `budget-calculator.html` | Works out the cost of a sale, purchase or both, including SDLT and the HMLR fee. |
 | `pdf-merger.html` | Merges, reorders, rotates, splits, fills in and annotates PDFs. Presets take the TA6, TA7 and TA10 completed online with the scanned signed pages, work out which is which, put each form in its own column, swap the unsigned back page for the signed one and export each form flattened (`ta-signed.js`). |
 
