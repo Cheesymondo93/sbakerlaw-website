@@ -480,6 +480,7 @@
     v = v.trim(); var same = role === "num" ? v === guess : v === guess || (v !== "" && guess !== "" && S.toPence(v) === S.toPence(guess));
     if (c.state && c.v === v) return;
     if (c.taught) c.taught.forEach(function (s) { var i = learn.items.indexOf(s); if (i > -1) learn.items.splice(i, 1); }); // corrected: unlearn the first answer
+    if (first) c.first = { v: guess, others: r.list.slice(1, 4).map(function (x) { return x.v; }), blank: !!r.blank, crossed: !!r.crossed, dash: !!r.dash };
     c.taught = []; c.v = v; c.state = same ? "ok" : "typed";
     if (/\d/.test(v) && !r.blank && !r.crossed) {
       S.alignTo(r, v, learn.head).forEach(function (g) { learn.add(g.img, g.y); c.taught.push(learn.items[learn.items.length - 1]); });
@@ -549,6 +550,7 @@
   function columnTotal(c, kind) { var s = 0; kinds.forEach(function (k, r) { if (k === kind) s += pence(data[r][c]); }); return s; }
   function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
   function drawTable() {
+    $("cs-trace").hidden = !sec;
     var on = data.length && sec; $("cs-out").hidden = !on; if (!on) return;
     var cols = shown(), tr = el("tr"), head = $("cs-thead"), body = $("cs-rows");
     head.textContent = ""; tr.appendChild(el("th", "", "cs-l"));
@@ -633,7 +635,7 @@
     var old = function () { var t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* blocked */ } t.remove(); if (ok) done(); else b.textContent = "Could not copy"; };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, old); else old();
   });
-  function clearSheet() { sec = cells = pic = res = null; data = []; queue = []; at = 0; roles = []; kinds = []; lineSel = null; $("cs-roles").textContent = ""; allow("grid", false); allow("read", false); $("cs-out").hidden = true; hidePop(); }
+  function clearSheet() { sec = cells = pic = res = null; data = []; queue = []; at = 0; roles = []; kinds = []; lineSel = null; $("cs-roles").textContent = ""; allow("grid", false); allow("read", false); $("cs-out").hidden = $("cs-trace").hidden = true; hidePop(); }
   $("cs-clear").addEventListener("click", function () {
     var b = this; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again to clear"; setTimeout(function () { delete b.dataset.sure; b.textContent = "Clear the sheet"; }, 3500); return; }
     clearSheet(); if (doc && doc.pdf) doc.pdf.destroy(); doc = page = null; allow("section", false); go("scan"); msg("The scan and the table have been cleared. What was learned of the handwriting is kept until you forget it or close the tab.");
@@ -653,9 +655,25 @@
     }
   }
   $("cs-learn-save").addEventListener("click", function () {
+    saveJson("handwriting", S.saveLearning(learn));
+  });
+  function saveJson(name, o) {
     var a = document.createElement("a"), d = new Date(), two = function (n) { return ("0" + n).slice(-2); };
-    var url = URL.createObjectURL(new Blob([JSON.stringify(S.saveLearning(learn))], { type: "application/json" }));
-    a.href = url; a.download = "handwriting-" + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + ".json"; a.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    var url = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: "application/json" }));
+    a.href = url; a.download = name + "-" + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + ".json"; a.click(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  // The section as the reader sees it, what it found there and what the user made of it. Only the marked section goes in:
+  // not the rest of the page, nor the name of the scan.
+  $("cs-trace-save").addEventListener("click", function () {
+    if (!sec) return;
+    saveJson("cost-sheet-section", {
+      what: "Cost Sheet Checker section file", version: 1, note: "Holds a picture of the marked section and the whole amounts read from it.",
+      picture: pic.toDataURL("image/png"), width: sec.w, height: sec.h,
+      found: { figureHeight: sec.fh, lean: sec.lean, upright: Array.from(sec.vl), level: Array.from(sec.hl) },
+      used: { columns: sec.xs, rows: sec.ys, penceLines: sec.split, pence: $("cs-pence").value, columnKinds: roles, rowKinds: kinds },
+      figuresLearned: learn ? learn.items.length : 0,
+      cells: data.map(function (row) { return row.map(function (c) { return c.state ? { entered: c.v, guess: c.first } : null; }); })
+    });
   });
   $("cs-learn-forget").addEventListener("click", function () {
     var b = this; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Press again to forget"; setTimeout(function () { delete b.dataset.sure; b.textContent = "Forget it all"; }, 3500); return; }

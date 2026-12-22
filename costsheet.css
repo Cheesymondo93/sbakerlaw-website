@@ -120,6 +120,6 @@
   .cs-roles label { width: calc(50% - 7px); }
 }
 @media print {
-  .cs-stage, .cs-bar, .cs-pop, #cs-learn, .fee__notes, .fee__intro { display: none !important; }
+  .cs-stage, .cs-bar, .cs-pop, #cs-learn, #cs-trace, .fee__notes, .fee__intro { display: none !important; }
   .cs-table *, .cs-h, .cs-verdict { color: #000 !important; }
 }
